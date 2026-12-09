@@ -1,0 +1,38 @@
+# --- Data: never commit (CC BY-NC 4.0 licence; repo holds code only) ---
+data/*
+!data/README.md
+*.parquet
+*.csv.gz
+*.feather
+
+# --- Models and large outputs ---
+models/*
+!models/README.md
+!models/.gitkeep
+*.pt
+*.pkl
+*.joblib
+checkpoints/
+
+# --- Secrets ---
+.env
+*.key
+credentials*.json
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+_drafts/

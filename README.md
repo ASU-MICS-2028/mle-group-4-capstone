@@ -1,0 +1,145 @@
+# Outage Risk Forecasting for Accra (nLine GridWatch)
+
+ICS553 Machine Learning Essentials · Final Capstone · Team of 4
+
+> **Decision supported:** a utility maintenance planner (e.g. ECG) deciding which districts or
+> feeders to inspect, or where to pre-position crews, for the next 24 hours.
+>
+> **ML task:** binary classification on time series. Will a sensor have an outage longer than
+> X minutes in the next 24 hours? Temporal validation, grouped by sensor.
+
+**Progress board:** [PROGRESS.md](PROGRESS.md) · **Team rules:** [CONTRIBUTING.md](CONTRIBUTING.md) ·
+**Execution plan:** `ICS553_Capstone_Execution_Plan.pdf`
+
+---
+
+## Team and where each person works
+
+| Role | Member | Owns | Main folders | Review partner |
+|---|---|---|---|---|
+| A · Problem lead | _name_ | Framing, cost matrix, related work, report, slides 1 & 6 | [`report/`](report/), [`knowledge/literature/`](knowledge/literature/) | C |
+| B · Data lead | _name_ | Data pipeline, preprocessing, EDA, labels, features, Datasheet, repo | [`src/outage/data/`](src/outage/data/), [`src/outage/eda/`](src/outage/eda/), [`src/outage/features/`](src/outage/features/), [`data/`](data/) | D |
+| C · Modelling lead | _name_ | Splits usage, models, validation, diagnostics, derivations | [`src/outage/models/`](src/outage/models/), [`src/outage/evaluation/`](src/outage/evaluation/) | A |
+| D · Ethics & comms lead | _name_ | Fairness, Model Card, regulation, app, slides | [`src/outage/fairness/`](src/outage/fairness/), [`app/`](app/), [`docs/`](docs/) | B |
+
+Every folder has a `README.md` with its owner, inputs and outputs, how to run it, and a task checklist.
+
+## Repository map
+
+```
+.
+├── params.yaml          # every team decision (label X, horizon, splits, seed, paths)
+├── src/outage/          # the Python package (pip install -e .)
+│   ├── data/            # B: ingest → clean → outage events → hourly panel
+│   ├── eda/             # B: coverage, outage patterns, label sensitivity
+│   ├── features/        # B: labels, past-only features, splits
+│   ├── models/          # C: baselines, logistic regression, RF, LightGBM, GRU
+│   ├── evaluation/      # C: metrics, bootstrap CIs, diagnostics
+│   └── fairness/        # D: groups, disaggregated metrics, mitigation
+├── app/                 # D: Streamlit app
+├── notebooks/           # analysis notebooks, owner-prefixed (B01_, C01_, D01_)
+├── tests/               # leakage, label, split and cleaning tests
+├── docs/                # Datasheet, Model Card, data dictionary, AI-use log, contributions
+├── report/              # A: report draft, figures, tables
+├── data/                # local data folder (gitignored except README)
+├── knowledge/           # what we know: domain, dataset, methods, literature, decisions
+└── learnings/           # what we learned: running log, retrospectives
+```
+
+## Data
+
+The raw GridWatch data is **not** in this repository (licence CC BY-NC 4.0; it is also very large).
+It lives in the team's shared Google Drive folder. See [`data/README.md`](data/README.md) for access,
+licence and citation. Pipeline outputs are shared through Drive too:
+
+```
+My Drive/
+├── nlinedata/           # raw GridWatch CSVs, one per day in year folders (read only; B uses it)
+└── ics553/
+    ├── processed/       # features_vN.parquet + .meta.json  → C and D read this
+    └── models/          # model files + predictions_vN.parquet (C) → D reads this
+```
+
+B's large intermediate files (`data/interim/`) stay on B's own disk and are not shared.
+
+**Who needs what:** only **B** needs the raw data. **C and D** only need `ics553/processed` (and `ics553/models`),
+which are small, so a laptop with little free space is fine.
+
+## Quick start
+
+Python **3.12** on every machine (matches Colab). Check with `python3 --version` (macOS) or `python --version` (Windows).
+
+### 1. Get Drive access (once)
+
+- B shares `nlinedata` and `ics553` with teammates (named people only, no public link).
+- Each teammate: drive.google.com → *Shared with me* → right-click each folder → **Organize → Add shortcut → My Drive**.
+  Shortcuts in *My Drive* are what Colab and Drive for desktop can see.
+- Laptop: install **Google Drive for desktop**.
+  - Windows: Drive appears as `G:\My Drive\`.
+  - macOS: Drive appears under `~/Library/CloudStorage/GoogleDrive-<account>/My Drive/` (run `ls ~/Library/CloudStorage/`).
+  - For B on a laptop: right-click `nlinedata` → *Available offline* if reading it repeatedly.
+
+### 2. Set up the code
+
+**macOS / Linux**
+
+```bash
+git clone <repo-url> && cd <repo>
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && pip install -e .
+cp .env.example .env          # then edit: uncomment the macOS block, fill in your path
+python -m outage.pipeline check
+python -m pytest
+```
+
+On Apple Silicon (M1/M2/M3), if `import lightgbm` fails with a `libomp` error: `brew install libomp`.
+
+**Windows (PowerShell)**
+
+```powershell
+git clone <repo-url>; cd <repo>
+py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+pip install -r requirements.txt; pip install -e .
+copy .env.example .env         # Windows block is already filled in; adjust if your Drive letter differs
+python -m outage.pipeline check
+python -m pytest
+```
+
+**Colab**
+
+```python
+from google.colab import drive; drive.mount("/content/drive")
+!git clone <repo-url> repo && cd repo && pip install -e . -q
+import os
+os.environ["OUTAGE_PROCESSED"] = "/content/drive/MyDrive/ics553/processed"
+os.environ["OUTAGE_MODELS"] = "/content/drive/MyDrive/ics553/models"
+!python -m outage.pipeline check
+```
+
+`check` prints every resolved folder and whether it exists. If something is wrong, fix `.env`, not the code.
+
+## Pipeline status
+
+| Step | Stage | Owner | Status |
+|---|---|---|---|
+| 1 | Setup: config, paths, I/O, CLI | B | ✅ |
+| 2 | Ingest raw GridWatch (2018-2020: 869 days, 146.5M readings) | B | ✅ |
+| 3 | Clean readings (D-011) | B | ✅ |
+| 4 | Detect outage events (site level, D-006: 14,727 events) | B | ✅ |
+| 5 | Site × hour panel (2.23M rows) | B | ✅ |
+| 6 | EDA → label meeting (D-012) | B (+A, C) | ✅ |
+| 7 | Labels (frozen v1: 53,771 rows, 8.5 % positive) | B | ✅ |
+| 8 | Features + leakage tests (31 features, truncation test PASS) | B | ✅ |
+| 9 | Splits (provisional) + `features_v1` handoff | B → C, D | ✅ |
+
+Legend: ⬜ not started · 🟨 in progress · ✅ done. Details in [PROGRESS.md](PROGRESS.md).
+
+## Reproducibility
+
+- Seeds fixed (`params.yaml: seed`), requirements pinned, no raw data or secrets committed.
+- Every artefact has a `.meta.json` recording the git commit and parameters that produced it.
+- Clean-machine test: a new Colab session reproduces the main results table from this README alone.
+
+## Licence and citation
+
+Code: for academic use within ICS553. Data: nLine GridWatch, CC BY-NC 4.0. Cite nLine as in [`data/README.md`](data/README.md).

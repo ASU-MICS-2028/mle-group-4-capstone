@@ -1,0 +1,9 @@
+group,value,sites,site_days,pos_rate
+district,Achimota,83,25439,0.08125319391485514
+district,Dansoman,38,15159,0.08681311432152516
+district,Kaneshie,28,10295,0.06576007770762506
+district,Kwabenya,1,289,0.08304498269896193
+district,Mampong,44,2723,0.17627616599338963
+experimental_group,(blank),56,6204,0.11943907156673114
+experimental_group,Control,68,24359,0.0763988669485611
+experimental_group,Treatment,70,23342,0.08405449404506897
