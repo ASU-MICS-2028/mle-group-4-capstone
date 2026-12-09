@@ -1,0 +1,143 @@
+# =============================================================================
+# Single source of truth for every team decision.
+# Change a value here, re-run the pipeline, and the artefact metadata records
+# which params produced which file. Do NOT hard-code these values in code.
+# =============================================================================
+
+seed: 42
+
+# -----------------------------------------------------------------------------
+# Paths. ${VAR:-default} is filled from environment variables (.env locally).
+# Relative paths are relative to the repository root.
+#   interim    large intermediate files, used only by B -> keep on local disk
+#   processed  small shared outputs (features_vN.parquet) -> shared Drive folder
+#   models     C's model files and predictions -> shared Drive folder
+# -----------------------------------------------------------------------------
+paths:
+  interim: ${OUTAGE_INTERIM:-data/interim}
+  processed: ${OUTAGE_PROCESSED:-data/processed}
+  models: ${OUTAGE_MODELS:-data/models}
+
+# -----------------------------------------------------------------------------
+# Raw data sources (D-008). Each source supplies WHOLE YEARS, so no date ever
+# comes from two sources. An empty path = source not on this machine (skipped).
+# -----------------------------------------------------------------------------
+raw_sources:
+  drive_2018_2020:
+    path: ${GRIDWATCH_RAW:-/content/drive/MyDrive/nlinedata}
+    years: [2018, 2019, 2020]      # Drive's partial 2021 folder is excluded on purpose
+  local_2021_2023:
+    path: ${GRIDWATCH_RAW_2:-}     # the colleague's laptop
+    years: [2021, 2022, 2023]
+
+# -----------------------------------------------------------------------------
+# Ingestion (Member B, step 2). Evidence: evidence/step02_ingest/
+# -----------------------------------------------------------------------------
+ingest:
+  file_glob: "*.csv"             # inside each <year>/ folder; file name = date (2019-06-15.csv)
+  source_priority: [local_2021_2023, drive_2018_2020]   # safety net only: sources never share a year
+  column_map:                    # raw_name: canonical_name. Unlisted raw columns are DROPPED, including the
+    time: ts                     # personal/location fields respondent_id, site_latitude, site_longitude (D-009)
+    core_id: device_id
+    site_id: site_id
+    is_powered: is_powered
+    voltage: voltage
+    frequency: frequency
+    state_of_charge: state_of_charge
+    was_moved: was_moved
+    millis: millis
+    last_unplug_millis: last_unplug_millis
+    last_plug_millis: last_plug_millis
+    district: district           # metadata columns: moved to the device-day table, not kept per reading
+    region: region
+    experimental_group: experimental_group
+  never_keep: [respondent_id, site_latitude, site_longitude]   # ingest fails if any of these is mapped
+
+# -----------------------------------------------------------------------------
+# Cleaning rules (Member B, step 3, decision D-011).
+# Evidence: evidence/step03_clean/2026-12-09_profile_all.txt
+# Invalid values become null (never clipped). Low voltage (150-200 V) is real and kept.
+# -----------------------------------------------------------------------------
+quality:
+  voltage_valid_range: [0, 300]        # R1 outside -> null (e.g. -162 V, 214748 V placeholder)
+  frequency_valid_range: [45, 55]      # R3 powered readings outside -> null (30 Hz, 99-100 Hz junk)
+                                       # R4 unpowered readings: frequency always null
+  soc_valid_range: [0, 100]            # R5 battery % outside -> null (255 placeholder)
+  conflict_powered_below_v: 50         # R6 power_conflict = powered but voltage < 50 V,
+  conflict_unpowered_above_v: 150      #    or unpowered but voltage > 150 V (flagged, not changed)
+  offline_gap_minutes: 10        # (step 4) a gap longer than this between readings = sensor offline, NOT outage
+  nominal_voltage: 230
+  sag_fraction: 0.9              # sag = powered reading below 0.9 * nominal
+  min_label_coverage: 0.8        # drop labels whose 24h future window is < 80% observed
+
+# -----------------------------------------------------------------------------
+# Label (decided in A's label meeting; record changes in knowledge/decisions)
+# -----------------------------------------------------------------------------
+label:
+  min_outage_minutes: 60         # "X" (D-006): outage must last at least this long
+  horizon_hours: 24              # predict for (t, t + 24h]
+  unit: site                     # D-006: site = all (>= site_min_devices) devices of the site unpowered
+  site_min_devices: 2            # a site-slot counts only if at least this many devices report
+  slot_minutes: 5                # readings grouped into 5-min slots before events are detected
+  area_check_theta: 0.3          # area-level check: >= 30 % of a district's devices unpowered
+  area_min_devices: 5            # ... with at least this many devices reporting
+  first_label_date: "2019-01-01"   # D-012: 2018 excluded from labels (single-device sites, 0 observable outages)
+  cutoff_hour: 6                 # one prediction per site per day at 06:00 UTC (= Accra local)
+  sensitivity_grid: [15, 30, 60, 120, 240]   # X values compared in EDA
+
+# -----------------------------------------------------------------------------
+# EDA (step 6)
+# -----------------------------------------------------------------------------
+eda:
+  coverage_grid: [0.8, 0.6, 0.5]       # label coverage thresholds compared (quality.min_label_coverage is the one used)
+  signals_end: "2020-04-01"            # early-warning (feature) analysis uses data BEFORE this date only:
+                                       # = train end of the fallback split (D-007 open), so no test-period peeking
+  lockdown: ["2020-03-30", "2020-04-20"]   # Accra COVID-19 lockdown (partial), checked as a period effect
+
+# -----------------------------------------------------------------------------
+# Features (Member B). Every feature at cutoff t uses only data strictly before t.
+# -----------------------------------------------------------------------------
+features:
+  windows_hours: [6, 24, 168]    # rolling windows ending at the cutoff
+  district_context: true         # district-wide outage activity in the past 24h
+  hours_since_cap: 720           # cap for "hours since last long outage"
+
+# -----------------------------------------------------------------------------
+# Splits (Member C consumes; B materialises the column)
+# -----------------------------------------------------------------------------
+splits:
+  # D-007 PROVISIONAL (fallback for 2018-2020 data only; A + C to confirm). With 2021-2023 the original
+  # plan was train_end "2022-01-01", val_end "2023-01-01".
+  status: provisional
+  train_end: "2020-05-01"        # train: label window [t, t+24h) ends by this time (lockdown stays in train)
+  val_end: "2020-09-01"          # val: starts >= train_end + embargo, window ends by val_end
+  embargo_hours: 24              # gap between the last label window of a split and the next split's first cutoff
+  n_site_folds: 5                # site_fold column (0..k-1) for grouped CV by site
+
+# -----------------------------------------------------------------------------
+# Decision / evaluation settings (A and C)
+# -----------------------------------------------------------------------------
+decision:
+  alert_budget_per_day: 20       # alerts a crew can act on per day (A's cost matrix)
+  cost_false_negative: 10        # relative costs (A's cost matrix)
+  cost_false_positive: 1
+
+evaluation:
+  n_seeds: 5
+  n_bootstrap: 1000
+
+# -----------------------------------------------------------------------------
+# Development / synthetic data
+# -----------------------------------------------------------------------------
+dev:
+  n_days: 14                     # --dev uses only the first N days of each source
+
+synthetic:
+  n_sensors: 12
+  n_districts: 4
+  start: "2021-06-01"
+  end: "2023-06-01"
+
+# Bump when the feature table changes; C and D read features_v{version}.
+artifacts:
+  features_version: 1

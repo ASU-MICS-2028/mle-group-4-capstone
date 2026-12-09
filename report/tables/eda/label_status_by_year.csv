@@ -1,0 +1,9 @@
+year,label_status,site_days,pos_rate
+2018,low_coverage,4907,NaN
+2018,ok,134,0.0
+2019,censored,62,NaN
+2019,low_coverage,21130,NaN
+2019,ok,16539,0.09788983614486971
+2020,censored,68,NaN
+2020,low_coverage,18287,NaN
+2020,ok,37232,0.0790986248388483

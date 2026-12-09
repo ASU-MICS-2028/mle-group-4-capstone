@@ -1,0 +1,73 @@
+# Evidence: raw file inspection (aggregates only, no data rows)
+# command: python -m outage.data.inspect "G:/My Drive/nlinedata/2020/2020-10-14.csv" --save
+file: 2020-10-14.csv   rows: 258,536   columns: 27   size: 72 MB
+
+--- columns: type, % missing, distinct values ---
+  time                         Datetime(time_unit='us', time_zone='UTC')   0.0%    66,094
+  respondent_id                String                   0.0%       382  (personal: values not shown)
+  core_id                      String                   0.0%       382
+  shield_id                    String                   0.0%       382
+  site_latitude                Float64                  0.0%       167  (personal: values not shown)
+  site_longitude               Float64                  0.0%       167  (personal: values not shown)
+  voltage                      Float64                  0.0%       337
+  frequency                    Float64                  0.0%       712
+  site_id                      Int64                    0.0%       167
+  district                     String                   0.0%         5
+  region                       String                   0.0%         2
+  experimental_group           String                   0.0%         3
+  receive_time                 Float64                  0.0%   258,536
+  is_powered                   Boolean                  0.0%         2
+  was_moved                    Boolean                  0.0%         3
+  roll                         String                   0.0%       964
+  pitch                        String                   0.0%     3,444
+  state_of_charge              Float64                  0.0%        92
+  cell_voltage                 Float64                  0.0%       144
+  millis                       Float64                  0.0%   257,941
+  last_unplug_millis           Float64                  0.0%       768
+  last_plug_millis             Float64                  0.0%       718
+  cellular_rssi                Float64                  0.0%        34
+  cellular_quality             Float64                  0.0%         9
+  sd_present                   String                   0.0%         2
+  firmware_version             Float64                  0.0%         3
+  particle_firmware_revision   String                   0.0%         1
+
+--- ID relationships (counts only) ---
+  site_id with >1 core_id:   139 of 167
+  site_id with >1 shield_id:   139 of 167
+  core_id with >1 site_id:     0 of 382
+  core_id with >1 shield_id:     0 of 382
+  shield_id with >1 site_id:     0 of 382
+  shield_id with >1 core_id:     0 of 382
+  site_id with >1 respondent_id:   139 of 167
+
+--- categories (value: rows) ---
+  district: Achimota: 128,335, Dansoman: 62,585, Kaneshie: 48,328, Mampong: 17,848, Kwabenya: 1,440
+  region: Accra West: 239,248, Accra East: 19,288
+  experimental_group: Control: 110,959, Treatment: 110,951, : 36,626
+  is_powered: True: 230,491, False: 28,045
+  was_moved: False: 241,159, True: 17,375, None: 2
+  sd_present: true: 255,431, : 3,105
+
+--- time ---
+  time: dtype Datetime(time_unit='us', time_zone='UTC'), min 2020-10-14 00:00:00+00:00, max 2020-10-14 23:59:59+00:00
+  receive_time: dtype Float64, min 1602633603300.0, max 1643978620859.0
+
+--- readings per site_id on this day (2-min cadence = 720 expected) ---
+  sites: 167  median 1450  p10 718  p90 2421  max 2,887
+  gap between consecutive readings (minutes): median 0.7, p90 2.0, p99 2.0, zero (duplicates): 9,489
+
+--- per device (core_id) ---
+  devices: 382  readings/day median 720  p10 240  p90 912  max 941
+  gap between a device's readings (minutes): median 2.00, p90 2.00, p99 3.1, >10 min: 161, >60 min: 60
+  exact duplicate (core_id, time) rows: 0
+
+--- do devices at the same site agree on power state? (2-min windows) ---
+  site-windows with >1 device reporting: 86,099
+    all powered 66,776 | all unpowered 1,261 | disagree 18,062 (93.5% of windows with any unpowered device)
+
+--- numeric ranges ---
+  voltage          min -58.6987270155587, p1 0.0, median 220.65063649222066, p99 253.1824611032532, max 270.15558698727017
+  frequency        min 48.13477737665463, p1 49.867850196978004, median 50.14290728576443, p99 nan, max 100.0
+  state_of_charge  min 0.0, p1 1.0, median 82.0, p99 84.0, max 91.0
+  cell_voltage     min 2.63, p1 3.57, median 4.04, p99 4.07, max 4.12
+  median voltage by is_powered: False: 0.7072135785007072 V (28,045 rows), True: 223.47949080622348 V (230,491 rows)

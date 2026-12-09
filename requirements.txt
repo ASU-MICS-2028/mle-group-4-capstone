@@ -1,0 +1,18 @@
+# Pinned for reproducibility. Re-pin after the Wednesday clean-machine test
+# with:  pip freeze | grep -iE "^(polars|pandas|...)=="
+# --- data (B) ---
+numpy==2.1.3
+pandas==2.2.3
+polars==1.17.1
+pyarrow==18.1.0
+pyyaml==6.0.2
+python-dotenv==1.0.1
+matplotlib==3.9.3
+# --- modelling (C) ---
+scikit-learn==1.5.2
+lightgbm==4.5.0
+# torch: use the version preinstalled on Colab; do not pin here
+# --- app (D) ---
+streamlit==1.40.2
+# --- tests ---
+pytest==8.3.4
