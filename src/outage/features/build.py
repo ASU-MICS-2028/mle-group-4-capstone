@@ -45,7 +45,23 @@ def _windowed(hourly: pl.DataFrame, keys: list[str], aggs: list[pl.Expr], w: int
     return pl.concat(parts).group_by(*keys, "cutoff_ts").agg(aggs)
 
 
+SITE_BATCH = 60   # sites per batch: windows copy the panel ceil(w / 24) times, too large for RAM on 2018-2023
+PANEL_COLS = ["site_id", "hour", "outage_min", "device_off_min", "slots_observed", "n_devices", "v_mean", "v_min",
+              "sag_share", "low_v_share", "f_std", "f_maxdev"]
+
+
 def site_window_features(panel: pl.DataFrame, params: dict) -> pl.DataFrame | None:
+    """Per-site window features. A site's windows use only its own hours, so sites are done in batches
+    (identical result, bounded memory)."""
+    panel = panel.select(PANEL_COLS)
+    sites = panel["site_id"].unique().sort().to_list()
+    parts = [_site_window_features(panel.filter(pl.col("site_id").is_in(sites[b:b + SITE_BATCH])), params)
+             for b in range(0, len(sites), SITE_BATCH)]
+    parts = [p for p in parts if p is not None]
+    return pl.concat(parts, how="diagonal_relaxed") if parts else None
+
+
+def _site_window_features(panel: pl.DataFrame, params: dict) -> pl.DataFrame | None:
     c = int(params["label"]["cutoff_hour"])
     slots_per_hour = 60 // int(params["label"]["slot_minutes"])
     out = None
@@ -184,7 +200,7 @@ def build_feature_table(params: dict, paths, n_check: int = 200) -> pl.DataFrame
     status = "PASS: no feature changed" if bad.height == 0 else f"FAIL: {bad.height} mismatches"
     print(f"truncation test ({n_check} rows): {status} | {feats.height:,} rows x {len(f_cols)} features -> {out}")
     if not paths.suffix:
-        f = REPO_ROOT / "evidence" / "step08_features" / f"{date.today()}_features_v1.md"
+        f = REPO_ROOT / "evidence" / "step08_features" / f"{date.today()}_features_v{params['artifacts']['features_version']}.md"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("\n\n".join([
             "# Evidence: features (step 8), aggregates only",

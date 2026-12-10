@@ -90,8 +90,8 @@ label:
 # -----------------------------------------------------------------------------
 eda:
   coverage_grid: [0.8, 0.6, 0.5]       # label coverage thresholds compared (quality.min_label_coverage is the one used)
-  signals_end: "2020-04-01"            # early-warning (feature) analysis uses data BEFORE this date only:
-                                       # = train end of the fallback split (D-007 open), so no test-period peeking
+  signals_end: "2022-01-01"            # early-warning (feature) analysis uses data BEFORE this date only:
+                                       # = train end (D-007 final), so no validation/test-period peeking
   lockdown: ["2020-03-30", "2020-04-20"]   # Accra COVID-19 lockdown (partial), checked as a period effect
 
 # -----------------------------------------------------------------------------
@@ -106,11 +106,11 @@ features:
 # Splits (Member C consumes; B materialises the column)
 # -----------------------------------------------------------------------------
 splits:
-  # D-007 PROVISIONAL (fallback for 2018-2020 data only; A + C to confirm). With 2021-2023 the original
-  # plan was train_end "2022-01-01", val_end "2023-01-01".
-  status: provisional
-  train_end: "2020-05-01"        # train: label window [t, t+24h) ends by this time (lockdown stays in train)
-  val_end: "2020-09-01"          # val: starts >= train_end + embargo, window ends by val_end
+  # D-007 FINAL (team agreed 2026-12-10, with 2021-2023 data): train 2019-2021, validate 2022, test 2023.
+  # features_v1 used the provisional fallback: train_end "2020-05-01", val_end "2020-09-01".
+  status: final
+  train_end: "2022-01-01"        # train: label window [t, t+24h) ends by this time
+  val_end: "2023-01-01"          # val: starts >= train_end + embargo, window ends by val_end; test = 2023
   embargo_hours: 24              # gap between the last label window of a split and the next split's first cutoff
   n_site_folds: 5                # site_fold column (0..k-1) for grouped CV by site
 
@@ -140,4 +140,4 @@ synthetic:
 
 # Bump when the feature table changes; C and D read features_v{version}.
 artifacts:
-  features_version: 1
+  features_version: 2
