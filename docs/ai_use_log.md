@@ -5,6 +5,10 @@ Everyone appends a row **every time** an AI tool is used. D compiles this into t
 
 | Date | Member | Tool | Purpose | What I checked / changed myself |
 |---|---|---|---|---|
+| 2026-12-10 | A | Claude Code | Quality checks on dropped columns (firmware, SD card, signal) on a 288-day sample: `src/outage/eda/quality_checks.py`, `report/tables/quality/`, `evidence/step03_clean/2026-12-10_quality_checks.md`. Data processed locally; aggregates only in outputs | Chose which checks to run and the sample; to review the findings and decide the proposed actions with B and D |
+| 2026-12-10 | A | Claude Code | Ran step 2 ingest for 2021-2023 (`--source local_2021_2023`, 1,095 days, 5.15 GB Parquet) on A's machine; no code changes | Approved the run; checked the manifest (no dropped rows, same ingest fingerprint as B's run) |
+| 2026-12-10 | A | Claude Code | Compared Drive's 2019/2020 file lists with A's complete copy to find 46 missing raw days | Copied the missing files to Drive myself |
+| 2026-12-07 | A | Claude Code | Downloaded the raw GridWatch CSVs (2018-2023) from nLine's public bucket and verified every file size; a few raw rows (incl. one line with respondent id and coordinates) were shown to the tool while inspecting the format | Requested the API key and chose the years; noted the raw-row exposure for the declaration |
 | 2026-12-09 | B | Claude Code | Drafted report/draft/B_data_pipeline_technical_report.md from existing evidence files | To review numbers and write the marked paragraphs (findings, contribution) myself |
 | 2026-12-09 | B | Claude Code | Step 9: split + site_fold code, features_v1 writer, generated data dictionary, split tests | Approved the provisional split; checked no personal columns in the handoff file |
 | 2026-12-09 | B | Claude Code | Step 8: feature builder (31 features), truncation-based leakage check, 6 leakage tests, evidence | Approved the feature list and the safe persistence rule; checked the truncation test passes on real data |
