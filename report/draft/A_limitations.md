@@ -5,21 +5,25 @@
 Every number below comes from a file in the repo (named in brackets). Data numbers are from the 2019-2023
 build (features v2). Model results are still to come from C; §8.6 must be updated when they arrive.
 
-## 8.1 What we measure is not exactly what the utility sees
+## 8.1 The site is a good proxy for a transformer area, with two residual gaps
 
-- **A site outage is a proxy for a transformer outage.** A site is two or three plug-in sensors placed so
-  that they are *"typically"* under one transformer, but the deployment team notes this *"is difficult to
-  ensure due to the high density of the grid in Accra"* (Klugman et al., 2021). Some site outages may
-  therefore mix two transformers, and some transformer outages may be missed when one sensor sits on a
-  different circuit.
-- **Customer-side events can look like outages.** A sensor also loses power when its socket is switched
-  off, unplugged or, for a prepaid customer, when credit runs out (nLine FAQ). Requiring **all** reporting
-  sensors at a site to be off removes most of these (device-level labels would be 23 % positive against
-  8.3 % at site level, D-006), but cannot rule out coincidences.
-- **No link to grid assets.** The public data have no transformer or feeder identifiers, so a prediction
-  cannot be matched to ECG's own records, and outages caused higher up the network cannot be told apart from
-  local ones. The MCC evaluation found that *"a significant share of outages"* in Accra occur at medium and
-  high voltage (MCC, 2024). Our features see only what happens at the site and in its district.
+**What the label already handles.** A single sensor also loses power when its socket is switched off,
+unplugged or, for a prepaid customer, when credit runs out. Requiring **all reporting sensors (at least 2)**
+at a site to be off removes almost all of these: over 2019-2023, *any* sensor at a site was off 15 % of the time
+but *all* of them only 1.8 %, and the gap holds every year [`evidence/step05_hourly/2026-12-10_site_hourly.md`; D-006]. Two
+households cutting their own power at the same moment for an hour is a rare coincidence. Each site is also a
+fixed place that never moved or changed district in 2018-2023 (QC-10, QC-11), so it is a location a crew can
+be sent to.
+
+**Residual gaps.**
+- **A site may span two transformers.** Sensors are placed so that they are *"typically"* under one
+  transformer, but the deployment team notes this *"is difficult to ensure due to the high density of the grid
+  in Accra"* (Klugman et al., 2021). If a site's sensors sit on two transformers, the "all off" rule fires
+  only when both fail. This can **miss** a local outage but cannot create a false one, so it adds to the
+  undercount in §8.2.
+- **No link to grid assets.** The public data have no transformer or feeder identifiers. A planner must match
+  a site to ECG equipment by location, and outages caused higher up the network (a *"significant share"* in
+  Accra occur at medium and high voltage; MCC, 2024) cannot be separated from local ones.
 
 ## 8.2 Missing data are not random, so outage counts are a lower bound
 
