@@ -67,7 +67,8 @@ def test_tune_tries_every_setting_and_refuses_test_rows():
     df = synthetic()
     model, hp, table = tune("logreg", PARAMS, 0, df)
     assert len(table) == 4 and hp in [{"C": c, "class_weight": w} for c in (0.01, 1.0) for w in (None, "balanced")]
-    assert table["pr_auc"].max() == pytest.approx(table.loc[table["pr_auc"].idxmax(), "pr_auc"])
+    best = table.loc[table["pr_auc"].idxmax()]            # the returned hp must be the best row's
+    assert hp == {"C": best["C"], "class_weight": None if best["class_weight"] == "none" else best["class_weight"]}
     with pytest.raises(ValueError):
         tune("logreg", PARAMS, 0, df.assign(split="test"))
 
@@ -102,3 +103,47 @@ def test_trees_handle_missing_values_and_are_reproducible(name):
 def test_unknown_model():
     with pytest.raises(ValueError):
         make_model("nope", PARAMS, 0, ["f_noise"])
+
+
+def test_train_window_keeps_last_years():
+    import pandas as pd
+
+    from outage.models.learning_curve import train_window
+    days = pd.to_datetime(["2019-03-01", "2020-03-01", "2021-03-01", "2021-12-30"])
+    tr = pd.DataFrame({"cutoff_ts": days, "y": [0, 1, 0, 1]})
+    assert list(train_window(tr, 1)["cutoff_ts"].dt.year) == [2021, 2021]
+    assert len(train_window(tr, 2)) == 3
+    assert len(train_window(tr, 3)) == 4
+
+
+def test_select_by_lower_is_better_and_nan_never_wins():
+    from outage.models.train import _better
+    assert _better(0.01, 0.30, "ece") and not _better(0.30, 0.01, "ece")
+    assert _better(0.30, 0.01, "pr_auc")
+    assert not _better(float("nan"), 0.1, "pr_auc") and _better(0.1, float("nan"), "pr_auc")
+
+
+def test_skewed_columns_exclude_voltage_minimum():
+    from outage.models.classical import _is_skewed
+    assert _is_skewed("f_out_min_24h") and _is_skewed("f_dist_out_min_6h") and _is_skewed("f_hours_since_long")
+    assert not _is_skewed("f_v_min_24h") and not _is_skewed("f_v_min_168h")
+
+
+def test_tree_importance_names_survive_an_all_empty_column():
+    from outage.models.classical import tree_importances
+    df = synthetic()
+    df["f_empty"] = np.nan                                   # imputer drops it: names must not shift
+    cols = feature_columns(df)
+    m = make_model("rf", {"models": {"rf": {"fixed": {"n_estimators": 10}}}}, 0, cols).fit(df[cols], df["y"])
+    names = [n for n, _ in tree_importances(m, cols)]
+    assert "f_empty" not in names and set(names) <= set(cols)
+
+
+def test_site_sample_keeps_whole_sites():
+    import pandas as pd
+
+    from outage.models.learning_curve import site_sample
+    tr = pd.DataFrame({"site_id": [1, 1, 2, 2, 3, 3, 4, 4], "y": 0})
+    half = site_sample(tr, 0.5, seed=0)
+    assert half["site_id"].nunique() == 2 and len(half) == 4
+    assert site_sample(tr, 1.0, seed=0) is tr

@@ -22,9 +22,14 @@ def feature_columns(df) -> list[str]:
     return [c for c in df.columns if c.startswith(FEATURE_PREFIX)]
 
 
+SKEWED_PREFIXES = ("f_out_min_", "f_dist_out_min_", "f_dev_off_min_")   # minute counts (not f_v_min_ = volts)
+SKEWED_COLUMNS = ("f_n_long_7d", "f_hours_since_long")
+
+
 def _is_skewed(col: str) -> bool:
-    """Minute counts, event counts and 'hours since' are >= 0 with a long right tail (most days 0)."""
-    return "_min_" in col or col in ("f_n_long_7d", "f_hours_since_long")
+    """Minute counts, event counts and 'hours since' are >= 0 with a long right tail (most days 0).
+    Listed explicitly: a loose "_min_" match also caught the minimum-voltage columns (f_v_min_*)."""
+    return col.startswith(SKEWED_PREFIXES) or col in SKEWED_COLUMNS
 
 
 def _log1p(x):
@@ -90,12 +95,17 @@ def logreg_coefficients(model: Pipeline) -> list[tuple[str, float]]:
     return sorted(zip(names, coefs.round(4).tolist()), key=lambda t: -abs(t[1]))
 
 
-def tree_importances(model: Pipeline, feature_cols: list[str]) -> list[tuple[str, float]]:
+def tree_importances(model: Pipeline, feature_cols: list[str] | None = None) -> list[tuple[str, float]]:
     """(feature, share of total importance) for rf / lgbm, largest first.
 
     rf: mean decrease in impurity; lgbm: split counts. Both are rough and favour features with many
     distinct values: use permutation importance (evaluation/diagnostics) for the report.
     """
+    # names from the fitted preprocessing, not the input list: an imputer that drops an all-empty column
+    # would otherwise shift every name by one without an error
+    names = [n.split("__", 1)[-1] for n in model.named_steps["prep"].get_feature_names_out()]
     imp = np.asarray(model.named_steps["clf"].feature_importances_, dtype=float)
+    if len(names) != len(imp):
+        raise ValueError(f"{len(names)} feature names for {len(imp)} importances")
     imp = imp / imp.sum() if imp.sum() else imp
-    return sorted(zip(feature_cols, imp.round(4).tolist()), key=lambda t: -t[1])
+    return sorted(zip(names, imp.round(4).tolist()), key=lambda t: -t[1])

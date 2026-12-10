@@ -41,7 +41,7 @@ def pr_curves(preds: dict[str, pd.DataFrame], out_dir: Path) -> Path:
     ax.annotate(f"no skill = positive rate {base:.3f}", (0.02, base), xytext=(0, -11), textcoords="offset points",
                 ha="left", fontsize=8, color=TEXT_2)
     ax.set(xlabel="Recall (share of outages caught)", ylabel="Precision (share of alerts that were outages)",
-           xlim=(0, 1), ylim=(0, 0.5), title="Precision-recall on validation (May-Aug 2020)")
+           xlim=(0, 1), ylim=(0, None), title="Precision-recall on validation")
     ax.legend(fontsize=8, loc="upper right")
     return save(fig, out_dir, "pr_curves_val")
 
@@ -53,23 +53,16 @@ def recall_by_budget(preds: dict[str, pd.DataFrame], budget: int, out_dir: Path,
     t = pd.DataFrame(rows)
     t.round(4).to_csv(tables / "recall_by_budget_val.csv", index=False)
     fig, ax = figure(6.5, 4.0)
-    ends = []
-    for m in _ordered(preds):
+    for m in _ordered(preds):                     # a legend, not end labels: the model lines overlap
         s = t[t["model"] == m]
-        ax.plot(s["k"], s["recall"], color=MODEL_COLOR.get(m, GRID), lw=2)
-        ax.plot([s["k"].iloc[-1]], [s["recall"].iloc[-1]], "o", ms=5, color=MODEL_COLOR.get(m, GRID))
-        ends.append([s["recall"].iloc[-1], m])
-    ends.sort(reverse=True)                       # top to bottom, then push labels apart (min gap 0.03)
-    for i in range(1, len(ends)):
-        ends[i][0] = min(ends[i][0], ends[i - 1][0] - 0.03)
-    for y, m in ends:
-        ax.annotate(MODEL_LABEL.get(m, m), (ks[-1], y), xytext=(8, 0), textcoords="offset points",
-                    va="center", fontsize=9, color="#191919")
+        ax.plot(s["k"], s["recall"], color=MODEL_COLOR.get(m, GRID), lw=2, label=MODEL_LABEL.get(m, m))
+    ax.legend(fontsize=8, loc="upper left", title="lines that overlap scored the same", title_fontsize=7)
     ax.axvline(budget, color=TEXT_2, lw=1, ls=":")
     ax.annotate(f"current budget k = {budget}", (budget, 0.02), xytext=(4, 0), textcoords="offset points",
                 fontsize=8, color=TEXT_2)
     ax.set(xlabel="Alerts per day (k)", ylabel="Recall (share of outages caught)", ylim=(0, None),
-           xlim=(0, ks[-1] * 1.45), title="Outages caught vs alerts per day, validation")
+           xlim=(0, ks[-1]))
+    ax.set_title("Outages caught vs alerts per day, validation")
     return save(fig, out_dir, "recall_by_budget_val")
 
 
@@ -118,26 +111,41 @@ def error_by_group(preds: dict[str, pd.DataFrame], budget: int, group: str) -> p
     return pd.DataFrame(rows)
 
 
+SMALL_DISTRICTS = ["Swedru", "Koforidua", "Asesewa", "Asamankese", "Suhum", "Dodowa"]   # B, v2: tiny in train
+
+
+def group_small_districts(d: pd.DataFrame, small=SMALL_DISTRICTS) -> pd.DataFrame:
+    """Merge districts that are too small to report on their own into one 'Other (small)' group."""
+    out = d.copy()
+    out["district"] = out["district"].where(~out["district"].isin(small), "Other (small)")
+    return out
+
+
 def error_by_district_figure(t: pd.DataFrame, budget: int, out_dir: Path,
-                             models=("logreg", "lgbm", "persistence_recent")) -> Path:
+                             models=("logreg", "lgbm", "persistence_recent"), max_groups: int = 12) -> Path:
+    """Recall at the budget for the districts with the most outages (bars), as a horizontal bar chart."""
     t = t[t["model"].isin(models)]
-    groups = list(t.sort_values("outages", ascending=False)["district"].unique())
+    order = (t.drop_duplicates("district").sort_values("outages", ascending=False)["district"].tolist())
+    shown = order[:max_groups]
+    t = t[t["district"].isin(shown)]
     models = [m for m in models if m in set(t["model"])]
-    fig, ax = figure(6.5, 3.8)
-    w = 0.8 / len(models)
+    fig, ax = figure(7.0, 0.42 * len(shown) + 1.4)
+    h = 0.8 / len(models)
+    y0 = np.arange(len(shown))[::-1]
     for i, m in enumerate(models):
-        s = t[t["model"] == m].set_index("district").reindex(groups)
-        x = np.arange(len(groups)) + (i - (len(models) - 1) / 2) * w
-        ax.bar(x, s["recall_at_budget"], width=w * 0.92, color=MODEL_COLOR.get(m, GRID), label=MODEL_LABEL.get(m, m))
-    n = t.drop_duplicates("district").set_index("district").reindex(groups)["outages"]
-    ax.set_xticks(np.arange(len(groups)), [f"{g}\n({int(k)} outages)" for g, k in zip(groups, n)], fontsize=8)
-    missing = [g for g in ("Achimota", "Dansoman", "Kaneshie", "Mampong", "Kwabenya") if g not in groups]
-    if missing:
-        ax.annotate(f"No validation rows: {', '.join(missing)}", (0.01, 0.97), xycoords="axes fraction",
-                    va="top", fontsize=8, color=TEXT_2)
-    ax.set(ylabel=f"Recall at {budget} alerts/day", ylim=(0, 1),
-           title=f"Share of outages alerted by district, validation (k = {budget})")
-    ax.legend(fontsize=8, loc="upper right")
+        s = t[t["model"] == m].set_index("district").reindex(shown)
+        ax.barh(y0 + ((len(models) - 1) / 2 - i) * h, s["recall_at_budget"], height=h * 0.9,
+                color=MODEL_COLOR.get(m, GRID), label=MODEL_LABEL.get(m, m))
+    n = t.drop_duplicates("district").set_index("district").reindex(shown)["outages"]
+    ax.set_yticks(y0, [f"{g} ({int(k):,})" for g, k in zip(shown, n)], fontsize=8)
+    ax.grid(axis="y", visible=False)
+    ax.set(xlabel=f"Recall at {budget} alerts/day", xlim=(0, 1))
+    ax.set_title(f"Share of outages alerted by district, validation (k = {budget})", pad=16)
+    note = "District (validation outages)"
+    if len(order) > len(shown):
+        note += f"; {len(order) - len(shown)} smaller districts in the table only"
+    ax.annotate(note, (0, 1.01), xycoords="axes fraction", fontsize=8, color=TEXT_2)
+    ax.legend(fontsize=8, loc="lower right")
     return save(fig, out_dir, "recall_by_district_val")
 
 
@@ -204,7 +212,8 @@ def make_diagnostic_figures(predictions: dict[str, pd.DataFrame], out_dir, table
     """Write the report-ready diagnostic figures and their tables; return the figure paths."""
     out_dir, tables_dir = Path(out_dir), Path(tables_dir)
     tables_dir.mkdir(parents=True, exist_ok=True)
-    preds = {m: _pandas(d) for m, d in predictions.items()}
+    preds = {m: group_small_districts(_pandas(d)) if "district" in _pandas(d) else _pandas(d)
+             for m, d in predictions.items()}
     paths = [pr_curves(preds, out_dir), recall_by_budget(preds, budget, out_dir, tables_dir),
              calibration(preds, out_dir, tables_dir)]
     by_d = error_by_group(preds, budget, "district")
