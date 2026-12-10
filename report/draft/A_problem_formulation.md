@@ -13,7 +13,10 @@ The decision-maker is a **maintenance planner at the Electricity Company of Ghan
 part of Accra's low-voltage distribution network. Every morning the planner decides **which local
 transformer areas to inspect, or where to pre-position repair crews, for the next 24 hours**. Crews are
 limited, so this is a ranking decision under a fixed budget: we assume the planner can act on **10 sites per
-day** (D-013).
+day** (D-013). The app also groups the 10 alerted sites by ECG district, as a summary for planners who
+allocate crews by district; the decision and every metric stay at site level. We do not frame the decision
+at feeder level: the public data carry no feeder or transformer identifiers, so a feeder cannot be
+predicted or evaluated.
 
 Today that decision is made largely after the fact. Low-voltage outage information in Accra has come from
 customers calling the utility, *"a source known to be fraught with inconsistencies"* (nLine, 2024), and
@@ -116,7 +119,7 @@ do (§ Limitations).
 - [ ] Refresh every [v1] number from features v2 (B) and the final results (C).
 - [ ] Verify the three [verify] citations from the original papers.
 - [ ] C: produce `cost_sensitivity_v2.csv` and confirm D-007.
-- [ ] Cross-check wording with the README decision box (update "sensor"/"feeders" to "site").
+- [x] Cross-check wording with the README decision box (README updated to "site", 10/day, original split).
 
 ## References (this section)
 
