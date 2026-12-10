@@ -6,6 +6,7 @@ rows would give CIs that are too narrow.
 """
 from __future__ import annotations
 
+import warnings
 from typing import Callable
 
 import numpy as np
@@ -37,6 +38,19 @@ def _take(d: pd.DataFrame, ix: np.ndarray, day_id: np.ndarray, day_col: str) -> 
     return out
 
 
+def _percentiles(stats, alpha: float) -> tuple[float, float]:
+    """Percentile CI, warning when some resamples gave NaN (e.g. a small group with no outages drawn)."""
+    stats = np.asarray(stats, dtype=float)
+    bad = int(np.isnan(stats).sum())
+    if bad == len(stats):
+        return float("nan"), float("nan")
+    if bad:
+        warnings.warn(f"{bad} of {len(stats)} bootstrap resamples gave NaN and were left out of the CI",
+                      stacklevel=3)
+    low, high = np.nanpercentile(stats, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return float(low), float(high)
+
+
 def bootstrap_ci(df, metric_fn: Callable[[pd.DataFrame], float], n: int = 1000, seed: int = 42,
                  day_col: str = "cutoff_ts", alpha: float = 0.05) -> tuple:
     """Return (point, low, high): metric on the full data and the percentile (1 - alpha) CI over
@@ -53,9 +67,8 @@ def bootstrap_ci(df, metric_fn: Callable[[pd.DataFrame], float], n: int = 1000, 
     for _ in range(n):
         ix, day_id = _draw(blocks, rng)
         stats.append(metric_fn(_take(d, ix, day_id, day_col)))
-    stats = np.array(stats, dtype=float)
-    low, high = np.nanpercentile(stats, [100 * alpha / 2, 100 * (1 - alpha / 2)])
-    return point, float(low), float(high)
+    low, high = _percentiles(stats, alpha)
+    return point, low, high
 
 
 def paired_bootstrap_diff(df_a, df_b, metric_fn: Callable[[pd.DataFrame], float], n: int = 1000,
@@ -67,7 +80,9 @@ def paired_bootstrap_diff(df_a, df_b, metric_fn: Callable[[pd.DataFrame], float]
     Returns (point_diff, low, high).
     """
     a, b = _pandas(df_a).reset_index(drop=True), _pandas(df_b).reset_index(drop=True)
-    if len(a) != len(b) or not (a[day_col].to_numpy() == b[day_col].to_numpy()).all():
+    same = len(a) == len(b) and all((a[c].to_numpy() == b[c].to_numpy()).all()
+                                    for c in (day_col, "y", "site_id") if c in a and c in b)
+    if not same:
         raise ValueError("df_a and df_b must hold the same rows in the same order (sort both first)")
     blocks = _day_blocks(a, day_col)
     rng = np.random.default_rng(seed)
@@ -76,5 +91,5 @@ def paired_bootstrap_diff(df_a, df_b, metric_fn: Callable[[pd.DataFrame], float]
     for _ in range(n):
         ix, day_id = _draw(blocks, rng)
         stats.append(metric_fn(_take(a, ix, day_id, day_col)) - metric_fn(_take(b, ix, day_id, day_col)))
-    low, high = np.nanpercentile(np.array(stats, dtype=float), [100 * alpha / 2, 100 * (1 - alpha / 2)])
-    return point, float(low), float(high)
+    low, high = _percentiles(stats, alpha)
+    return point, low, high
