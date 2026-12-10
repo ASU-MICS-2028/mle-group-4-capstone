@@ -52,3 +52,33 @@ def test_find_predictions_picks_highest_version(tmp_path, monkeypatch):
         (tmp_path / f"predictions_v{v}.parquet").touch()
     assert P.find_predictions(tmp_path).name == "predictions_v10.parquet"
     assert P.find_predictions(tmp_path / "missing") is None
+
+
+def test_baseline_file_is_a_fallback_after_final_predictions(tmp_path, monkeypatch):
+    monkeypatch.delenv("OUTAGE_PREDICTIONS", raising=False)
+    (tmp_path / "predictions_baseline_v1.parquet").touch()
+    (tmp_path / "predictions_baseline_v2.parquet").touch()
+    assert P.find_predictions(tmp_path).name == "predictions_baseline_v2.parquet"
+    (tmp_path / "predictions_v1.parquet").touch()
+    assert P.find_predictions(tmp_path).name == "predictions_v1.parquet"
+
+
+def test_train_rows_hidden_only_when_held_out_rows_exist():
+    df = pd.DataFrame({"split": ["train", "val", "test"]})
+    assert list(P.visible_splits(df)["split"]) == ["val", "test"]
+    only_train = pd.DataFrame({"split": ["train", "train"]})
+    assert len(P.visible_splits(only_train)) == 2
+
+
+def test_probability_detection():
+    def frame(model, scores):
+        return pd.DataFrame({"model": model, "score": scores})
+    assert P.scores_are_probabilities(frame("lightgbm", [0.1, 0.2, 0.7]))
+    assert not P.scores_are_probabilities(frame("lightgbm", [0.0, 1.0, 1.0]))        # 0/1 flag
+    assert not P.scores_are_probabilities(frame("lightgbm", [0.1, 1.3, 0.2]))        # outside [0, 1]
+    assert not P.scores_are_probabilities(frame("persistence_recent", [0.1, 0.2, 0.3]))
+
+
+def test_model_order_prefers_trained_models_then_recent_baseline():
+    assert P.model_order(["persistence_prev_day", "persistence_recent", "logreg", "lightgbm"]) == [
+        "lightgbm", "logreg", "persistence_recent", "persistence_prev_day"]

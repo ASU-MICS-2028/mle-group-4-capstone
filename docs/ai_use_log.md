@@ -5,6 +5,7 @@ Everyone appends a row **every time** an AI tool is used. D compiles this into t
 
 | Date | Member | Tool | Purpose | What I checked / changed myself |
 |---|---|---|---|---|
+| 2026-12-10 | _member_ | Claude Code | Streamlit app (UI + data layer, demo predictions, baseline-file support), 10 tests, user explainer, slide-5 demo script. To test, Claude Code read features_v1.parquet locally (derived, no personal columns) and ran C's persistence baseline into a scratch file; nothing was written to Drive | _member to fill: what you reviewed/checked_ |
 | 2026-12-09 | B | Claude Code | Drafted report/draft/B_data_pipeline_technical_report.md from existing evidence files | To review numbers and write the marked paragraphs (findings, contribution) myself |
 | 2026-12-09 | B | Claude Code | Step 9: split + site_fold code, features_v1 writer, generated data dictionary, split tests | Approved the provisional split; checked no personal columns in the handoff file |
 | 2026-12-09 | B | Claude Code | Step 8: feature builder (31 features), truncation-based leakage check, 6 leakage tests, evidence | Approved the feature list and the safe persistence rule; checked the truncation test passes on real data |

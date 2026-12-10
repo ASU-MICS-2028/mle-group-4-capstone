@@ -54,6 +54,11 @@ def kpi_html(label: str, body: str, note: str = "") -> None:
     )
 
 
+def fit(chart: alt.TopLevelMixin) -> alt.TopLevelMixin:
+    """Size to the container *including* axes and labels (otherwise Vega clips them)."""
+    return chart.properties(autosize=alt.AutoSizeParams(type="fit-x", contains="padding"))
+
+
 def fmt_score(x: float, as_prob: bool) -> str:
     return f"{x:.0%}" if as_prob else f"{x:.3g}"
 
@@ -86,9 +91,9 @@ with st.sidebar:
     min_d, max_d = preds["date"].min().date(), preds["date"].max().date()
     day = st.date_input("Date", value=max_d, min_value=min_d, max_value=max_d,
                         help=f"Forecast made at {CUTOFF_HOUR:02d}:00 on this day for the next {HORIZON} h.")
-    models = sorted(preds["model"].unique(), key=lambda m: (m != "lightgbm", m))
-    model = st.selectbox("Model", models, disabled=len(models) == 1,
-                         help="Compare the main model with the simple persistence baseline.")
+    models = P.model_order(preds["model"].unique())
+    model = st.selectbox("Model", models, format_func=P.model_label, disabled=len(models) == 1,
+                         help="Compare the main model with the simple persistence baselines.")
     hindsight = st.toggle(
         "Show what actually happened", value=False,
         help="Reveal the observed outcome for the selected day. A planner would not know this at 06:00.",
@@ -97,11 +102,14 @@ with st.sidebar:
     st.caption(f"**Data:** {source.label}")
     if not source.is_demo and source.meta.get("git_commit"):
         st.caption(f"Commit `{str(source.meta['git_commit'])[:8]}`")
+    if source.hidden_splits:
+        st.caption(f"Hidden: {', '.join(source.hidden_splits)} rows (scores on training data look "
+                   "better than real use).")
     st.caption(f"Predictions cover {min_d:%d %b %Y} – {max_d:%d %b %Y}.")
 
 day = pd.Timestamp(day)
-as_prob = P.scores_are_probabilities(preds)
 m_preds = preds[preds["model"] == model]
+as_prob = P.scores_are_probabilities(m_preds)
 m_dd = dd[dd["model"] == model]
 today = m_dd[m_dd["date"] == day]
 row = today[today["district"] == district]
@@ -120,6 +128,12 @@ if source.is_demo:
         "**Demo mode: synthetic data.** No model predictions file was found, so these numbers are "
         "generated for illustration only and say nothing about real outages.", icon="🧪",
     )
+elif source.is_baseline:
+    st.info(
+        "**Baseline predictions only.** These are real GridWatch outcomes scored by a simple rule "
+        "(*an outage recently means an outage soon*). No trained model is connected yet, so the "
+        "scores rank sites but are not probabilities.", icon="📏",
+    )
 for w in load_warnings:
     st.error(w)
 
@@ -132,13 +146,15 @@ r = row.iloc[0]
 hist = m_dd[(m_dd["district"] == district) & (m_dd["date"] < day) & (m_dd["date"] >= day - pd.Timedelta(days=30))]
 baseline = hist["mean_score"].mean() if not hist.empty else float("nan")
 total_sites = int(site_counts[district])
-d_sites = m_preds[(m_preds["district"] == district) & (m_preds["date"] == day)].sort_values("score", ascending=False)
+d_sites = m_preds[(m_preds["district"] == district) & (m_preds["date"] == day)].sort_values("citywide_rank")
 
 # --------------------------------------------------------------------------- KPI row
 c1, c2, c3, c4 = st.columns(4)
 with c1, st.container(border=True):
+    pct = float(r["percentile"])
     kpi_html("District risk level", badge(r["band"]),
-             f"Riskier than {r['percentile']:.0%} of all district-days")
+             f"Riskier than {pct:.0%} of all district-days" if pct >= 0.5
+             else f"In the lowest {max(1, round(pct * 100))}% of district-days")
 with c2, st.container(border=True):
     delta = None
     if pd.notna(baseline):
@@ -188,30 +204,40 @@ with left:
     st.subheader("Recent trend")
     win = m_dd[(m_dd["district"] == district) & (m_dd["date"] <= day)
                & (m_dd["date"] > day - pd.Timedelta(days=60))].copy()
-    series = [win.assign(value=win["mean_score"], series="Predicted risk (avg score)")]
-    if as_prob:
-        # Outcomes of past days are known at the cutoff; today's only in hindsight.
-        obs = win if hindsight else win[win["date"] < day]
-        series.append(obs.assign(value=obs["observed_rate"], series="Observed share of sites with outage"))
-    long = pd.concat(series)
-    color = alt.Color("series:N", title=None, legend=alt.Legend(orient="top"),
-                      scale=alt.Scale(range=[ACCENT, "#F79009"]))
-    lines_ch = alt.Chart(long).mark_line(point=alt.OverlayMarkDef(size=18), strokeWidth=2).encode(
-        x=alt.X("date:T", title=None, axis=alt.Axis(format="%d %b")),
-        y=alt.Y("value:Q", title=None, axis=alt.Axis(format="%" if as_prob else "~g")),
-        color=color,
-        tooltip=[alt.Tooltip("date:T", format="%a %d %b %Y"), "series:N",
-                 alt.Tooltip("value:Q", format=".1%" if as_prob else ".3g")],
-    )
+    series = [win.assign(value=win["mean_score"],
+                         series="Predicted risk (avg score)" if as_prob else "Average risk score")]
+    obs = win if hindsight else win[win["date"] < day]  # past outcomes are known at the cutoff
+    def _dt(t: pd.Timestamp) -> alt.DateTime:
+        return alt.DateTime(year=t.year, month=t.month, date=t.day)
+    x_dom = alt.Scale(domain=[_dt(day - pd.Timedelta(days=59)), _dt(day)])
     rule = alt.Chart(pd.DataFrame({"date": [day]})).mark_rule(strokeDash=[4, 4], color="#667085").encode(x="date:T")
-    st.altair_chart((lines_ch + rule).properties(height=300), **FULL_WIDTH)
+
+    def line_chart(data, fmt, height, colors, legend=True):
+        return alt.Chart(data).mark_line(point=alt.OverlayMarkDef(size=18), strokeWidth=2).encode(
+            x=alt.X("date:T", title=None, axis=alt.Axis(format="%d %b"), scale=x_dom),
+            y=alt.Y("value:Q", title=None, axis=alt.Axis(format=fmt)),
+            color=alt.Color("series:N", title=None,  # pin colours to series, not to alphabetical order
+                            scale=alt.Scale(domain=list(dict.fromkeys(data["series"])), range=colors),
+                            legend=alt.Legend(orient="top", labelLimit=0) if legend else None),
+            tooltip=[alt.Tooltip("date:T", format="%a %d %b %Y"), "series:N",
+                     alt.Tooltip("value:Q", format=".1%" if fmt == "%" else ".3g")],
+        ).properties(height=height)
+
+    observed = obs.assign(value=obs["observed_rate"], series="Observed share of sites with outage")
+    if as_prob:  # same scale: draw predicted and observed together
+        long = pd.concat([series[0], observed])
+        st.altair_chart(fit(line_chart(long, "%", 300, [ACCENT, "#F79009"]) + rule), **FULL_WIDTH)
+    else:        # different scales: score on top, observed outcomes below
+        st.altair_chart(fit(line_chart(series[0], "~g", 190, [ACCENT]) + rule), **FULL_WIDTH)
+        st.altair_chart(fit(line_chart(observed, "%", 130, ["#F79009"]) + rule), **FULL_WIDTH)
     st.caption("Dashed line = selected day. Past outcomes are shown because a planner knows them by the morning.")
 
 with right:
     st.subheader("All districts today")
     bars = today.assign(selected=today["district"] == district)
     bar_ch = alt.Chart(bars).mark_bar(cornerRadiusEnd=3).encode(
-        x=alt.X("mean_score:Q", title="Average risk", axis=alt.Axis(format="%" if as_prob else "~g")),
+        x=alt.X("mean_score:Q", title="Average risk", axis=alt.Axis(format="%" if as_prob else "~g"),
+                scale=alt.Scale(domain=[0, float(bars["mean_score"].max()) * 1.12 or 1], nice=False)),
         y=alt.Y("district:N", sort="-x", title=None),
         color=alt.condition("datum.selected", alt.value(ACCENT), alt.value(MUTED)),
         tooltip=["district:N", "band:N",
@@ -220,7 +246,7 @@ with right:
     )
     labels = bar_ch.mark_text(align="left", dx=4, color="#344054").encode(
         text=alt.Text("alerts:Q", format="d"), color=alt.value("#344054"))
-    st.altair_chart((bar_ch + labels).properties(height=300), **FULL_WIDTH)
+    st.altair_chart(fit((bar_ch + labels).properties(height=300)), **FULL_WIDTH)
     st.caption("Number at the end of each bar = crew alerts in that district.")
 
 # --------------------------------------------------------------------------- site table
@@ -235,7 +261,7 @@ table = pd.DataFrame({
 if hindsight:
     table["Outage happened"] = d_sites["y"].astype(bool)
 risk_col = (st.column_config.ProgressColumn("Risk", format="percent", min_value=0.0, max_value=1.0)
-            if as_prob else st.column_config.NumberColumn("Risk score", format="%.3g"))
+            if as_prob else st.column_config.NumberColumn("Risk score", format="%.3f"))
 st.dataframe(
     table, hide_index=True, height=min(420, 38 + 35 * len(table)), **FULL_WIDTH,
     column_config={
