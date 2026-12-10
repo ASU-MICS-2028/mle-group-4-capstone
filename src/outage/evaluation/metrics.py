@@ -56,6 +56,26 @@ def _budget_counts(df, alerts_per_day: int, day_col: str, y_col: str, score_col:
     return tp, alerts, int(d[y_col].sum())
 
 
+def alert_probability(df, alerts_per_day: int, day_col: str = "cutoff_ts", score_col: str = "score") -> np.ndarray:
+    """Per row: the chance the row is alerted under the top-k-per-day rule (1 above the k-th score, 0 below,
+    free_slots / n_tied for rows tied at it). Same rule as recall_at_budget, row by row, so recall can be
+    broken down by any group: sum(p * y) / sum(y) within the group.
+    """
+    if alerts_per_day < 1:
+        raise ValueError("alerts_per_day must be >= 1")
+    d = _pandas(df).reset_index(drop=True)
+    p = np.zeros(len(d))
+    for _, ix in d.groupby(day_col, sort=False).indices.items():
+        s = d[score_col].to_numpy(float)[ix]
+        if len(s) <= alerts_per_day:
+            p[ix] = 1.0
+            continue
+        kth = np.sort(s)[::-1][alerts_per_day - 1]
+        above, tied = s > kth, s == kth
+        p[ix] = np.where(above, 1.0, np.where(tied, (alerts_per_day - above.sum()) / tied.sum(), 0.0))
+    return p
+
+
 def recall_at_budget(df, alerts_per_day: int, day_col: str = "cutoff_ts", y_col: str = "y",
                      score_col: str = "score") -> float:
     """Recall when only the top-k scores per day are alerted: share of all positives that were alerted.

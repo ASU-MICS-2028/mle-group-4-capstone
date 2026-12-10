@@ -31,6 +31,27 @@ def load_val_predictions(params: dict) -> dict[str, pd.DataFrame]:
     return out
 
 
+def train_val_gap(params: dict) -> pd.DataFrame:
+    """PR-AUC on train vs val per model. A large drop = the model fits train-period patterns that do not
+    carry over (overfitting or a shift between periods)."""
+    import polars as pl
+
+    from outage.config import get_paths
+
+    version = params["artifacts"]["features_version"]
+    rows = []
+    for path in sorted(get_paths(params).models.glob(f"predictions_*_v{version}.parquet")):
+        df = pl.read_parquet(path).filter(pl.col("split").is_in(["train", "val"])).to_pandas()
+        for name, d in df.groupby("model"):
+            tr, va = d[d["split"] == "train"], d[d["split"] == "val"]
+            rows.append({"model": name, "pr_auc_train": round(pr_auc(tr["y"], tr["score"]), 3),
+                         "pr_auc_val": round(pr_auc(va["y"], va["score"]), 3),
+                         "pos_rate_train": round(tr["y"].mean(), 3), "pos_rate_val": round(va["y"].mean(), 3)})
+    t = pd.DataFrame(rows)
+    t["drop"] = (t["pr_auc_train"] - t["pr_auc_val"]).round(3)
+    return t.sort_values("drop", ascending=False).reset_index(drop=True)
+
+
 def comparison_table(preds: dict[str, pd.DataFrame], budget: int, n_boot: int, seed: int) -> pd.DataFrame:
     metrics = {"pr_auc": lambda d: pr_auc(d["y"], d["score"]),
                f"recall_at_{budget}": lambda d: recall_at_budget(d, budget)}
@@ -61,7 +82,11 @@ def main() -> None:
     table.to_csv(out, index=False)
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         print(table.to_string(index=False))
-    print(f"\nwrote {out.relative_to(REPO_ROOT)}")
+    gap = train_val_gap(params)
+    gap.to_csv(out.parent / f"train_val_gap_v{version}.csv", index=False)
+    print("\nTrain vs validation PR-AUC:")
+    print(gap.to_string(index=False))
+    print(f"\nwrote {out.relative_to(REPO_ROOT)} and train_val_gap_v{version}.csv")
 
 
 if __name__ == "__main__":
