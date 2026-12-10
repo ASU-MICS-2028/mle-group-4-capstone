@@ -20,16 +20,22 @@ Outputs (interim/events/, never committed):
 """
 from __future__ import annotations
 
+import shutil
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date
+from pathlib import Path
 
 import polars as pl
 
 from ..config import REPO_ROOT, Paths
-from ..io import write_artifact
-from ..schemas import EVENTS, SITE_SLOTS
+from ..io import write_artifact, write_meta
+from ..schemas import EVENTS, SITE_SLOTS, validate
 from .clean import clean_readings
 from .ingest import ingested_day_files
+
+SITE_BATCH = 60        # sites per batch when detecting events (memory vs. passes over the slot files)
+DAYS_PER_WORKER = 100  # days per worker process before it is replaced (frees memory Polars holds on to)
 
 
 # ----------------------------------------------------------------------------- slots
@@ -82,6 +88,49 @@ def build_slots(params: dict, paths: Paths, limit: int | None = None, keep_devic
     site = cat(pl.concat(site_parts), ["site_id", "district"]).sort("site_id", "slot")
     dist = cat(pl.concat(dist_parts), ["district"]).sort("district", "slot")
     return dev, site, dist
+
+
+def spill_slots(params: dict, paths: Paths, tmp: Path, limit: int | None = None) -> None:
+    """Same slots as build_slots, but each day's site and district slots are written to tmp/site/ and
+    tmp/district/ instead of kept in memory (2018-2023 has ~120M site slots: too large for RAM)."""
+    lab = params["label"]
+    days = ingested_day_files(paths)
+    days = days[:limit] if limit else days
+    for sub in ("site", "district"):
+        (tmp / sub).mkdir(parents=True, exist_ok=True)
+    tasks = [(day, str(f), str(tmp), params["quality"], int(lab["slot_minutes"]),
+              int(lab["site_min_devices"]), int(lab["area_min_devices"])) for day, _, f in days]
+    # Polars' allocator keeps memory it no longer uses (~20-50 MB per day on Windows), which ran the machine out
+    # of RAM after ~1,600 days. Each worker process is replaced every DAYS_PER_WORKER days, which frees it all.
+    # A fresh pool per chunk (max_tasks_per_child can deadlock on Python 3.12, gh-115634).
+    for start in range(0, len(tasks), DAYS_PER_WORKER):
+        with ProcessPoolExecutor(max_workers=1, initializer=_init_worker, initargs=(str(paths.interim),)) as ex:
+            list(ex.map(_spill_day, tasks[start:start + DAYS_PER_WORKER]))
+        print(f"  slots: {min(start + DAYS_PER_WORKER, len(tasks))}/{len(days)} days", file=sys.stderr)
+
+
+_META: pl.DataFrame | None = None
+
+
+def _device_meta(interim: Path) -> pl.DataFrame:
+    return (pl.concat([pl.read_parquet(f) for f in sorted(interim.glob("device_days_*.parquet"))])
+              .select(pl.col("date").dt.date().alias("day"), "device_id", "district"))
+
+
+def _init_worker(interim: str) -> None:
+    global _META
+    _META = _device_meta(Path(interim))
+
+
+def _spill_day(task: tuple) -> None:
+    """One day -> tmp/site/<day>.parquet and tmp/district/<day>.parquet (runs in a worker process)."""
+    day, f, tmp, quality, slot_min, site_min, area_min = task
+    dev = device_slots_day(pl.read_parquet(f), quality, slot_min)
+    dev = (dev.with_columns(pl.col("slot").dt.date().alias("day"))
+              .join(_META, on=["day", "device_id"], how="left").drop("day")
+              .with_columns(pl.col("site_id", "district").cast(pl.String)))
+    site_slots(dev, site_min).write_parquet(Path(tmp) / "site" / f"{day}.parquet")
+    district_slots(dev, area_min).write_parquet(Path(tmp) / "district" / f"{day}.parquet")
 
 
 # ----------------------------------------------------------------------------- events
@@ -141,33 +190,55 @@ def detect_events(params: dict, paths: Paths, limit: int | None = None, save_evi
     """Build site slots and site/area events for all ingested days; write them to interim/events/."""
     lab = params["label"]
     slot_min, max_gap = int(lab["slot_minutes"]), float(params["quality"]["offline_gap_minutes"])
-    _, site, dist = build_slots(params, paths, limit)
+    out = paths.events_dir
+    tmp = out / "_slots_tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    spill_slots(params, paths, tmp, limit)
+    site_lf = pl.scan_parquet(tmp / "site" / "*.parquet")
 
-    site_district = site.select("site_id", "district").unique(subset="site_id", keep="first")
-    site_ev = runs(site, "site_id", slot_min, max_gap).join(site_district, on="site_id", how="left")
+    # Events are runs within one site, so sites can be processed in batches with identical results.
+    sites = site_lf.select(pl.col("site_id").unique()).collect()["site_id"].drop_nulls().sort().to_list()
+    parts = [runs(site_lf.filter(pl.col("site_id").is_in(sites[b:b + SITE_BATCH])).select("site_id", "slot", "off")
+                  .collect(), "site_id", slot_min, max_gap)
+             for b in range(0, len(sites), SITE_BATCH)]
+    site_ev = pl.concat(parts) if parts else runs(site_lf.head(0).collect(), "site_id", slot_min, max_gap)
+    site_district = (site_lf.group_by("site_id").agg(pl.col("district").sort_by("slot").first()).collect())
+    site_ev = (site_ev.join(site_district, on="site_id", how="left")
+                      .with_columns(pl.col("site_id", "district").cast(pl.Categorical))
+                      .sort("site_id", "start"))
     site_ev = site_ev.select("site_id", "district", *[c for c in site_ev.columns if c not in ("site_id", "district")])
+
+    dist = (pl.scan_parquet(tmp / "district" / "*.parquet").collect()
+              .with_columns(pl.col("district").cast(pl.Categorical)).sort("district", "slot"))
     area = dist.with_columns((pl.col("frac_off") >= float(lab["area_check_theta"])).alias("off"))
     area_ev = runs(area, "district", slot_min, max_gap)
 
-    out = paths.events_dir
     extra = {"days": limit or "all", "definition": "D-006 site level"}
-    write_artifact(site.select(list(SITE_SLOTS)), out / "site_slots.parquet", params, schema=SITE_SLOTS, extra=extra)
+    slots_file = out / "site_slots.parquet"
+    validate(site_lf.select(list(SITE_SLOTS)).head(1000).collect(), SITE_SLOTS, "site_slots")
+    out.mkdir(parents=True, exist_ok=True)
+    site_lf.select(list(SITE_SLOTS)).sink_parquet(slots_file)          # streamed: never fully in memory
+    n_slots = pl.scan_parquet(slots_file).select(pl.len()).collect().item()
+    write_meta(slots_file, n_slots, list(SITE_SLOTS), params, extra)
     write_artifact(site_ev, out / "site_events.parquet", params, schema=EVENTS, extra=extra)
     write_artifact(area_ev, out / "area_events.parquet", params, extra=extra)
 
+    # summarise_events only needs which units were observed on which days: pass one row per site-day.
+    site_days = (site_lf.select("site_id", pl.col("slot").dt.truncate("1d")).unique().collect())
     xs = [int(x) for x in lab["sensitivity_grid"]]
-    rows = (summarise_events("site (D-006)", site, site_ev, "site_id", xs)
+    rows = (summarise_events("site (D-006)", site_days, site_ev, "site_id", xs)
             + summarise_events(f"area check (>= {lab['area_check_theta']:.0%})", area, area_ev, "district", xs))
+    shutil.rmtree(tmp, ignore_errors=True)
     summary = pl.DataFrame(rows, infer_schema_length=None)
     with pl.Config(tbl_rows=-1, tbl_cols=-1, tbl_width_chars=250, float_precision=3):
         print(summary)
-    print(f"site slots: {site.height:,} | site events: {site_ev.height:,} | area events: {area_ev.height:,} -> {out}")
+    print(f"site slots: {n_slots:,} | site events: {site_ev.height:,} | area events: {area_ev.height:,} -> {out}")
     if save_evidence and not limit and not paths.suffix:
-        _save_evidence(summary, site, site_ev, params)
+        _save_evidence(summary, n_slots, site_ev, params)
     return site_ev
 
 
-def _save_evidence(summary: pl.DataFrame, site: pl.DataFrame, site_ev: pl.DataFrame, params: dict) -> None:
+def _save_evidence(summary: pl.DataFrame, n_slots: int, site_ev: pl.DataFrame, params: dict) -> None:
     from ..eda.outage_definitions import _table
 
     x = int(params["label"]["min_outage_minutes"])
@@ -185,7 +256,7 @@ def _save_evidence(summary: pl.DataFrame, site: pl.DataFrame, site_ev: pl.DataFr
         "Command: `python -m outage.pipeline events`. Site slot off = all (>= "
         f"{params['label']['site_min_devices']}) reporting devices unpowered; gap > "
         f"{params['quality']['offline_gap_minutes']} min ends an event.\n\n"
-        f"Site slots: {site.height:,} · site events (all lengths): {site_ev.height:,}\n\n"
+        f"Site slots: {n_slots:,} · site events (all lengths): {site_ev.height:,}\n\n"
         "## Events and positive rate by year (must match the site row in the outage-definitions comparison)\n\n"
         + _table(summary.to_dicts())
         + f"\n\n## Events >= {x} min: share whose start or end touches a data gap (censored)\n\n"
