@@ -3,18 +3,18 @@
 Update at every **20:00 checkpoint**. One line per task; tick it when its handoff is delivered, not
 when the code "almost works". Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked (say why)
 
-_Last updated: 2026-12-10 by B_
+_Last updated: 2026-12-10 by B; A's rows updated 2026-12-10 by A_
 
 ## Blockers and decisions needed
 
 | Date | Item | Who decides | Status |
 |---|---|---|---|
 | 2026-12-09 | Raw data layout on Drive inspected (G:/My Drive/nlinedata, one CSV per day) | B | ✅ |
-| 2026-12-09 | 2021-2023 data upload to Drive still in progress; split dates wait for it | B | 🟨 ingest prompt ready; A's QC run (10 Dec) read a complete local 2018-2023 copy: check with A whether it can be ingested as `local_2021_2023` |
+| 2026-12-09 | 2021-2023 data upload to Drive still in progress; split dates wait for it | B | ✅ 10 Dec: A ingested 2021-2023 as `local_2021_2023` (same fingerprint `4c8c168c0ec3`) and uploaded it to `ics553/ingested_2021_2023/`; rebuild steps in docs/team_notes/2026-12-10_A_to_B.md |
 | 2026-12-09 | Label definition D-006: **site** level, X = 60 min, 24 h from 06:00 (evidence/step04_events). A and C to confirm; 2018 handling decided in step 6 | A + B + C | 🟨 accepted by B |
 | 2026-12-09 | Briefing for A, C, D: docs/team_notes/2026-12-09_B_to_A_C_D.md (answers needed before step 7) | A, C, D | 🟨 sent |
 | | Alert budget for sites (~194 sites, ~15 positive/day): current 20/day is too generous | A | ⬜ |
-| | Fallback split dates if 2021-2023 does not arrive (D-007), and the cut-off date for waiting | A + C | ⬜ |
+| | Split (D-007): 2021-2023 has arrived, so confirm the original split (train ≤ 2021, validate 2022, test 2023) instead of the fallback | A + C | ⬜ |
 | | Censored-outage rule for labels (step 7) | A + C | ⬜ |
 | | Instructor approval of proposal | A | ⬜ |
 | 2026-12-10 | Firmware-26 devices stop reporting during outages: 25 Achimota sites in 2019 (A, QC-09) → censored outages in train. Decide: flag, exclude, or limitation only | A + B + C | ⬜ |
@@ -34,15 +34,23 @@ _Last updated: 2026-12-10 by B_
 
 ## A · Problem lead → [report/README.md](report/README.md)
 
-- 🟨 Data quality checks on dropped columns (firmware, SD card, signal) + QC log; finding: firmware 26 hides outages (`a/quality-checks`, 10 Dec, not merged)
+- ✅ Data quality checks on dropped columns (firmware, SD card, signal) + QC log; finding: firmware 26 hides outages (merged 10 Dec)
+- ✅ Raw data 2018-2023 downloaded and size-checked against nLine's bucket (QC-03); 46 missing days copied to Drive (QC-04)
+- ✅ 2021-2023 ingest run and uploaded to Drive (QC-05)
+- ✅ Site geography (QC-10) and site location reference table (QC-11): `src/outage/site_locations.py`; output on Drive only, not in the pipeline, D-009 unchanged
+- 🟨 Rebuild briefing for B: docs/team_notes/2026-12-10_A_to_B.md
 - ⬜ Instructor email + approval record
-- ⬜ Label meeting (with B, C) → `docs/label_definition.md`
+- ⬜ Label meeting (with B, C) → `docs/label_definition.md`: confirm D-006 (site, X = 60) and the censored-outage rule
 - ⬜ Problem statement + cost matrix + alert budget
 - ⬜ Related work table (5 papers) → `knowledge/literature/related_work.md`
 - ⬜ Intro, Related Work, Problem Formulation drafts
 - ⬜ Logistic regression derivation (checked by C)
 - ⬜ Results/Discussion/Limitations drafts
 - ⬜ Full report assembly · slides 1 & 6 · dry run · submission
+- ⬜ Limitations: firmware 26 (QC-06), gaps cluster at outages (QC-07), sites placed near planned transformers (QC-10)
+- ⬜ README framing: "per site" instead of "per sensor"; no feeder IDs in the data
+- ⬜ Tell D about the raw-row exposure noted in the AI-use log (declaration wording)
+- ⬜ Rotate the nLine API key shared in an AI chat (not needed: the bucket is public)
 
 ## B · Data lead → [src/outage/data/README.md](src/outage/data/README.md)
 
