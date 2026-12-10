@@ -131,3 +131,15 @@ def test_diagnostics_write_figures_and_group_recall_is_consistent(tmp_path):
     overall = (lr["recall_at_budget"] * lr["outages"]).sum() / lr["outages"].sum()   # groups add back up
     assert overall == pytest.approx(recall_at_budget(df, 3))
     assert lr["alerts"].sum() == pytest.approx(3 * 40)
+
+
+def test_gini_and_split_gain_by_hand():
+    from outage.evaluation.diagnostics import gini, gini_split_table
+    assert gini(0) == gini(1) == 0 and gini(0.5) == 0.5
+    # 8 rows, 2 positives (p = 0.25, G = 0.375); question x > 0 puts both positives in a pure group
+    df = pd.DataFrame({"x": [1, 1, 0, 0, 0, 0, 0, 0], "y": [1, 1, 0, 0, 0, 0, 0, 0]})
+    t = gini_split_table(df, [("x", 0)]).iloc[0]
+    assert t["gini_parent"] == pytest.approx(0.375) and t["gini_weighted"] == 0 and t["gain"] == pytest.approx(0.375)
+    # a useless question (same share on both sides) has zero gain
+    df2 = pd.DataFrame({"x": [1, 1, 1, 1, 0, 0, 0, 0], "y": [1, 0, 0, 0, 1, 0, 0, 0]})
+    assert gini_split_table(df2, [("x", 0)]).iloc[0]["gain"] == pytest.approx(0)
