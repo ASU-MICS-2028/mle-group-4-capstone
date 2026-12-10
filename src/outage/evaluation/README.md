@@ -1,6 +1,6 @@
 # `evaluation/`: metrics, uncertainty, diagnostics
 
-**Owner:** C (Modelling lead) · **Reviewer:** A · **Also used by:** D (fairness metrics per group) · **Status:** ⬜ not started
+**Owner:** C (Modelling lead) · **Reviewer:** A · **Also used by:** D (fairness metrics per group) · **Status:** 🟨 in progress
 
 | File | Purpose |
 |---|---|
@@ -12,7 +12,8 @@ Figures go to `report/figures/models/` so A can use them directly.
 
 ## Tasks (execution plan)
 
-- [ ] Metrics module skeleton (Sun)
+- [x] Metrics: PR-AUC, recall/precision at budget, F1, ECE, `summary()` (tests: `tests/test_metrics.py`)
+- [x] Day-level bootstrap CI + paired bootstrap for model differences
 - [ ] PR curves, calibration (temperature scaling if needed), confusion matrix at chosen threshold
 - [ ] Bootstrap CIs; error analysis (when does the model fail?); SHAP or permutation importance for LightGBM (Wed 20:00)
 
