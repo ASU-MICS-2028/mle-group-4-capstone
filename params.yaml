@@ -91,7 +91,7 @@ label:
 eda:
   coverage_grid: [0.8, 0.6, 0.5]       # label coverage thresholds compared (quality.min_label_coverage is the one used)
   signals_end: "2020-04-01"            # early-warning (feature) analysis uses data BEFORE this date only:
-                                       # = train end of the fallback split (D-007 open), so no test-period peeking
+                                       # = train end of the old fallback split; B: may move to 2022-01-01 (D-007)
   lockdown: ["2020-03-30", "2020-04-20"]   # Accra COVID-19 lockdown (partial), checked as a period effect
 
 # -----------------------------------------------------------------------------
@@ -106,11 +106,12 @@ features:
 # Splits (Member C consumes; B materialises the column)
 # -----------------------------------------------------------------------------
 splits:
-  # D-007 PROVISIONAL (fallback for 2018-2020 data only; A + C to confirm). With 2021-2023 the original
-  # plan was train_end "2022-01-01", val_end "2023-01-01".
-  status: provisional
-  train_end: "2020-05-01"        # train: label window [t, t+24h) ends by this time (lockdown stays in train)
-  val_end: "2020-09-01"          # val: starts >= train_end + embargo, window ends by val_end
+  # D-007 ORIGINAL split, decided by A on 2026-12-10 (C to confirm): train <= 2021, validate 2022, test 2023.
+  # Needs the 2021-2023 rebuild (features v2). The provisional fallback used train_end "2020-05-01",
+  # val_end "2020-09-01" (features_v1 keeps those dates in its split column).
+  status: original
+  train_end: "2022-01-01"        # train: label window [t, t+24h) ends by this time
+  val_end: "2023-01-01"          # val: starts >= train_end + embargo, window ends by val_end; test = 2023
   embargo_hours: 24              # gap between the last label window of a split and the next split's first cutoff
   n_site_folds: 5                # site_fold column (0..k-1) for grouped CV by site
 
@@ -118,7 +119,7 @@ splits:
 # Decision / evaluation settings (A and C)
 # -----------------------------------------------------------------------------
 decision:
-  alert_budget_per_day: 20       # alerts a crew can act on per day (A's cost matrix)
+  alert_budget_per_day: 10       # alerts a crew can act on per day (D-013, A, 2026-12-10)
   cost_false_negative: 10        # relative costs (A's cost matrix)
   cost_false_positive: 1
 

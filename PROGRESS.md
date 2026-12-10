@@ -13,8 +13,8 @@ _Last updated: 2026-12-10 by B; A's rows updated 2026-12-10 by A_
 | 2026-12-09 | 2021-2023 data upload to Drive still in progress; split dates wait for it | B | ✅ 10 Dec: A ingested 2021-2023 as `local_2021_2023` (same fingerprint `4c8c168c0ec3`) and uploaded it to `ics553/ingested_2021_2023/`; rebuild steps in docs/team_notes/2026-12-10_A_to_B.md |
 | 2026-12-09 | Label definition D-006: **site** level, X = 60 min, 24 h from 06:00 (evidence/step04_events). A and C to confirm; 2018 handling decided in step 6 | A + B + C | 🟨 accepted by B |
 | 2026-12-09 | Briefing for A, C, D: docs/team_notes/2026-12-09_B_to_A_C_D.md (answers needed before step 7) | A, C, D | 🟨 sent |
-| | Alert budget for sites (~194 sites, ~15 positive/day): current 20/day is too generous | A | ⬜ |
-| | Split (D-007): 2021-2023 has arrived, so confirm the original split (train ≤ 2021, validate 2022, test 2023) instead of the fallback | A + C | ⬜ |
+| | Alert budget for sites (~194 sites, ~15 positive/day): current 20/day is too generous | A | ✅ 10 Dec: **10/day** (D-013, params.yaml) |
+| | Split (D-007): 2021-2023 has arrived, so confirm the original split (train ≤ 2021, validate 2022, test 2023) instead of the fallback | A + C | ✅ A 10 Dec: **original split, no fallback**; waits for features v2; C to confirm (params.yaml) |
 | | Censored-outage rule for labels (step 7) | A + C | ⬜ |
 | | Instructor approval of proposal | A | ⬜ |
 | 2026-12-10 | Firmware-26 devices stop reporting during outages: 25 Achimota sites in 2019 (A, QC-09) → censored outages in train. Decide: flag, exclude, or limitation only | A + B + C | ⬜ |
