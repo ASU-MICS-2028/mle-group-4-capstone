@@ -46,21 +46,58 @@ def test_district_bands_are_percentile_based():
     assert ((share_high > 0.08) & (share_high < 0.12)).all()
 
 
-def test_find_predictions_picks_highest_version(tmp_path, monkeypatch):
-    monkeypatch.delenv("OUTAGE_PREDICTIONS", raising=False)
-    for v in (1, 2, 10):
-        (tmp_path / f"predictions_v{v}.parquet").touch()
-    assert P.find_predictions(tmp_path).name == "predictions_v10.parquet"
-    assert P.find_predictions(tmp_path / "missing") is None
+def _names(files):
+    return [f.name for f in files]
 
 
-def test_baseline_file_is_a_fallback_after_final_predictions(tmp_path, monkeypatch):
+def test_newest_version_wins_and_all_its_files_are_used(tmp_path, monkeypatch):
     monkeypatch.delenv("OUTAGE_PREDICTIONS", raising=False)
-    (tmp_path / "predictions_baseline_v1.parquet").touch()
-    (tmp_path / "predictions_baseline_v2.parquet").touch()
-    assert P.find_predictions(tmp_path).name == "predictions_baseline_v2.parquet"
-    (tmp_path / "predictions_v1.parquet").touch()
-    assert P.find_predictions(tmp_path).name == "predictions_v1.parquet"
+    for name in ("predictions_baseline_v1", "predictions_lgbm_v1", "predictions_lgbm_v2",
+                 "predictions_rf_v2", "predictions_baseline_v2", "predictions_lgbm_v10", "other_v99"):
+        (tmp_path / f"{name}.parquet").touch()
+    assert _names(P.find_prediction_files(tmp_path)) == ["predictions_lgbm_v10.parquet"]
+    (tmp_path / "predictions_lgbm_v10.parquet").unlink()
+    assert _names(P.find_prediction_files(tmp_path)) == [
+        "predictions_lgbm_v2.parquet", "predictions_rf_v2.parquet", "predictions_baseline_v2.parquet"]
+    (tmp_path / "predictions_v2.parquet").touch()          # all-in-one file is read first
+    assert _names(P.find_prediction_files(tmp_path))[0] == "predictions_v2.parquet"
+    assert P.find_prediction_files(tmp_path / "missing") == []
+
+
+def test_explicit_file_overrides_folder(tmp_path, monkeypatch):
+    f = tmp_path / "mine.parquet"
+    f.touch()
+    monkeypatch.setenv("OUTAGE_PREDICTIONS", str(f))
+    assert P.find_prediction_files(tmp_path) == [f]
+
+
+def _write(path, model, split="val", score=0.3):
+    pd.DataFrame({
+        "site_id": ["1", "2"], "district": ["Achimota", "Legon"], "cutoff_ts": ["2022-03-01 06:00"] * 2,
+        "split": [split, split], "y": [0, 1], "score": [score, score + 0.2], "model": [model] * 2, "seed": [42, 42],
+    }).to_parquet(path)
+
+
+def test_load_combines_per_model_files(tmp_path, monkeypatch):
+    monkeypatch.delenv("OUTAGE_PREDICTIONS", raising=False)
+    _write(tmp_path / "predictions_lgbm_v2.parquet", "lgbm")
+    _write(tmp_path / "predictions_rf_v2.parquet", "rf")
+    _write(tmp_path / "predictions_baseline_v2.parquet", "persistence_recent")
+    _write(tmp_path / "predictions_v2.parquet", "lgbm", score=0.1)     # wins over predictions_lgbm_v2
+    df, src, warnings = P.load(P.DEFAULT_PARAMS, tmp_path)
+    assert not src.is_demo and not src.is_baseline and warnings == []
+    assert set(df["model"]) == {"lgbm", "rf", "persistence_recent"}
+    assert df.loc[df["model"] == "lgbm", "score"].min() == 0.1
+    assert src.meta["files"] == ["predictions_v2.parquet", "predictions_rf_v2.parquet",
+                                 "predictions_baseline_v2.parquet"]   # lgbm file fully superseded
+
+
+def test_load_skips_bad_file_with_warning(tmp_path, monkeypatch):
+    monkeypatch.delenv("OUTAGE_PREDICTIONS", raising=False)
+    _write(tmp_path / "predictions_lgbm_v2.parquet", "lgbm")
+    pd.DataFrame({"site_id": [1]}).to_parquet(tmp_path / "predictions_rf_v2.parquet")
+    df, src, warnings = P.load(P.DEFAULT_PARAMS, tmp_path)
+    assert set(df["model"]) == {"lgbm"} and len(warnings) == 1 and "missing columns" in warnings[0]
 
 
 def test_train_rows_hidden_only_when_held_out_rows_exist():
@@ -80,5 +117,12 @@ def test_probability_detection():
 
 
 def test_model_order_prefers_trained_models_then_recent_baseline():
-    assert P.model_order(["persistence_prev_day", "persistence_recent", "logreg", "lightgbm"]) == [
-        "lightgbm", "logreg", "persistence_recent", "persistence_prev_day"]
+    assert P.model_order(["persistence_prev_day", "persistence_recent", "logreg", "rf", "lgbm", "gru"]) == [
+        "lgbm", "rf", "logreg", "gru", "persistence_recent", "persistence_prev_day"]
+
+
+def test_demo_data_follows_any_split():
+    params = {**P.DEFAULT_PARAMS, "splits": {"train_end": "2022-01-01", "val_end": "2023-01-01"}}
+    demo = P.make_demo_predictions(params)
+    assert len(demo) > 0 and demo["cutoff_ts"].min() >= pd.Timestamp("2022-01-02")
+    assert set(demo["split"]) == {"val", "test"}

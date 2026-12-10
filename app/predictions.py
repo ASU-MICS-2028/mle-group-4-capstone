@@ -65,21 +65,29 @@ def load_settings() -> tuple[dict, Path | None]:
         return DEFAULT_PARAMS, None
 
 
-def find_predictions(models_dir: Path | None) -> Path | None:
-    """Explicit OUTAGE_PREDICTIONS file wins; else the highest predictions_vN.parquet (final models);
-    else the highest predictions_baseline_vN.parquet (C's persistence baselines)."""
+PRED_FILE = re.compile(r"predictions_(?:(?P<name>[A-Za-z0-9_]+?)_)?v(?P<version>\d+)\.parquet")
+
+
+def find_prediction_files(models_dir: Path | None) -> list[Path]:
+    """Prediction files to show, combined into one table.
+
+    OUTAGE_PREDICTIONS (one file) wins. Otherwise every file of the newest version N in the models
+    folder: predictions_vN.parquet (all models in one file), predictions_<model>_vN.parquet (one per
+    model, e.g. predictions_lgbm_v2) and predictions_baseline_vN.parquet. The all-in-one file comes
+    first, so it wins if a model appears twice.
+    """
     explicit = os.environ.get("OUTAGE_PREDICTIONS", "").strip()
     if explicit:
         p = Path(explicit)
-        return p if p.is_file() else None
+        return [p] if p.is_file() else []
     if models_dir is None or not models_dir.is_dir():
-        return None
-    for pattern in (r"predictions_v(\d+)\.parquet", r"predictions_baseline_v(\d+)\.parquet"):
-        versions = {p: int(m.group(1)) for p in models_dir.glob("predictions_*.parquet")
-                    if (m := re.fullmatch(pattern, p.name))}
-        if versions:
-            return max(versions, key=versions.get)
-    return None
+        return []
+    found = [(p, m) for p in models_dir.glob("predictions_*.parquet") if (m := PRED_FILE.fullmatch(p.name))]
+    if not found:
+        return []
+    newest = max(int(m["version"]) for _, m in found)
+    files = [(p, m["name"] or "") for p, m in found if int(m["version"]) == newest]
+    return [p for p, name in sorted(files, key=lambda t: (t[1] != "", t[1] == "baseline", t[1]))]
 
 
 def visible_splits(df: pd.DataFrame) -> pd.DataFrame:
@@ -122,22 +130,36 @@ def normalise(df: pd.DataFrame) -> pd.DataFrame:
 def load(params: dict, models_dir: Path | None) -> tuple[pd.DataFrame, Source, list[str]]:
     """(predictions, source, warnings). Falls back to demo data if no valid file exists."""
     warnings: list[str] = []
-    path = find_predictions(models_dir)
-    if path is not None:
+    frames, metas, names = [], {}, []
+    for path in find_prediction_files(models_dir):
         try:
             raw = pd.read_parquet(path)
-            problems = validate(raw)
-            if not problems:
-                meta_file = path.with_suffix(".meta.json")
-                meta = json.loads(meta_file.read_text()) if meta_file.exists() else {}
-                df = normalise(raw)
-                shown = visible_splits(df)
-                hidden = tuple(sorted(set(df["split"]) - set(shown["split"])))
-                is_baseline = bool(shown["model"].str.startswith("persistence").all())
-                return shown, Source(False, path.name, path, meta, is_baseline, hidden), warnings
-            warnings.append(f"`{path.name}` was found but cannot be used ({'; '.join(problems)}).")
         except Exception as exc:  # noqa: BLE001
             warnings.append(f"`{path.name}` could not be read: {exc}")
+            continue
+        problems = validate(raw)
+        if problems:
+            warnings.append(f"`{path.name}` was found but cannot be used ({'; '.join(problems)}).")
+            continue
+        seen = set().union(*(set(f["model"].unique()) for f in frames)) if frames else set()
+        raw = raw[~raw["model"].astype(str).isin(seen)]   # a model already loaded from an earlier file
+        if raw.empty:
+            continue
+        frames.append(raw)
+        names.append(path.name)
+        meta_file = path.with_suffix(".meta.json")
+        metas[path.name] = json.loads(meta_file.read_text()) if meta_file.exists() else {}
+    if frames:
+        df = normalise(pd.concat(frames, ignore_index=True))
+        shown = visible_splits(df)
+        hidden = tuple(sorted(set(df["split"]) - set(shown["split"])))
+        is_baseline = bool(shown["model"].str.startswith("persistence").all())
+        version = PRED_FILE.fullmatch(names[0])
+        label = (f"predictions v{version['version']} ({len(names)} file{'s' * (len(names) > 1)})"
+                 if version else names[0])
+        commits = sorted({str(m.get("git_commit"))[:8] for m in metas.values() if m.get("git_commit")})
+        meta = {"files": names, "git_commit": ", ".join(commits)} if commits else {"files": names}
+        return shown, Source(False, label, None, meta, is_baseline, hidden), warnings
     demo = make_demo_predictions(params)
     return normalise(demo), Source(True, "demo data (synthetic)", None, {}), warnings
 
@@ -151,7 +173,7 @@ def make_demo_predictions(params: dict) -> pd.DataFrame:
     cutoff_hour = int(params.get("label", {}).get("cutoff_hour", 6))
     start = pd.Timestamp(splits["train_end"]) + pd.Timedelta(days=1)
     val_end = pd.Timestamp(splits["val_end"])
-    dates = pd.date_range(start, "2020-12-31", freq="D")
+    dates = pd.date_range(start, periods=365, freq="D")   # one year of held-out days, whatever the split
     n_days = len(dates)
     month_effect = 0.35 * np.sin(2 * np.pi * (dates.month.to_numpy() - 3) / 12)  # seasonal load
 
@@ -225,7 +247,9 @@ def scores_are_probabilities(df: pd.DataFrame) -> bool:
 
 MODEL_NAMES = {
     "lightgbm": "LightGBM",
+    "lgbm": "LightGBM",
     "random_forest": "Random forest",
+    "rf": "Random forest",
     "logreg": "Logistic regression",
     "logistic_regression": "Logistic regression",
     "gru": "GRU",
@@ -239,7 +263,13 @@ def model_label(model: str) -> str:
     return MODEL_NAMES.get(model, model.replace("_", " ").capitalize())
 
 
+PREFERRED = ("lgbm", "lightgbm", "rf", "random_forest", "logreg", "logistic_regression")
+
+
 def model_order(models) -> list[str]:
-    """Trained models first (LightGBM preferred), then baselines (the fuller 'recent' one first)."""
-    return sorted(models, key=lambda m: (m.startswith("persistence"), m != "lightgbm",
-                                         m != "persistence_recent", m))
+    """Trained models first: LightGBM (best calibrated on validation, C's val_comparison_v2),
+    then random forest, logistic regression, any other; then baselines, the fuller 'recent' first."""
+    def key(m: str):
+        rank = PREFERRED.index(m) if m in PREFERRED else len(PREFERRED)
+        return (m.startswith("persistence"), rank, m != "persistence_recent", m)
+    return sorted(models, key=key)

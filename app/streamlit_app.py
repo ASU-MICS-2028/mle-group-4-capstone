@@ -79,6 +79,13 @@ label_cfg = params.get("label", P.DEFAULT_PARAMS["label"])
 X_MIN = int(label_cfg.get("min_outage_minutes", 60))
 HORIZON = int(label_cfg.get("horizon_hours", 24))
 CUTOFF_HOUR = int(label_cfg.get("cutoff_hour", 6))
+_first = int(str(label_cfg.get("first_label_date", "2019"))[:4])
+_last = pd.Timestamp(params.get("splits", P.DEFAULT_PARAMS["splits"])["train_end"]).year - 1
+TRAIN_YEARS = f"{_first}–{_last}" if _last > _first else str(_first)
+_sites = preds.groupby("district")["site_id"].nunique().sort_values()
+MIN_SITES = 5  # below this many reporting sites a district average is mostly noise
+SPARSE = (", ".join(f"{d}: {n}" for d, n in _sites[_sites < MIN_SITES].items())
+          or f"fewer than {MIN_SITES} sites")
 
 # --------------------------------------------------------------------------- sidebar
 with st.sidebar:
@@ -100,8 +107,10 @@ with st.sidebar:
     )
     st.divider()
     st.caption(f"**Data:** {source.label}")
-    if not source.is_demo and source.meta.get("git_commit"):
-        st.caption(f"Commit `{str(source.meta['git_commit'])[:8]}`")
+    if source.meta.get("files"):
+        st.caption("Files: " + ", ".join(f"`{f}`" for f in source.meta["files"]))
+    if source.meta.get("git_commit"):
+        st.caption(f"Model code commit: `{source.meta['git_commit']}`")
     if source.hidden_splits:
         st.caption(f"Hidden: {', '.join(source.hidden_splits)} rows (scores on training data look "
                    "better than real use).")
@@ -191,7 +200,7 @@ else:
 if as_prob:
     lines.append(f"On average, a reporting site here has about a **{r['mean_score']:.0%}** chance of "
                  f"a {X_MIN}+ minute outage before {end:%H:%M} tomorrow (if the model is well calibrated).")
-if r["sites"] < 5:
+if r["sites"] < MIN_SITES:
     lines.append(f"⚠️ Only **{int(r['sites'])}** site(s) reporting: treat this district's number as very uncertain.")
 if hindsight:
     hit = int(d_sites["y"].sum())
@@ -234,39 +243,45 @@ with left:
 
 with right:
     st.subheader("All districts today")
-    bars = today.assign(selected=today["district"] == district)
+    bars = today.assign(selected=today["district"] == district, sparse=today["sites"] < MIN_SITES)
     bar_ch = alt.Chart(bars).mark_bar(cornerRadiusEnd=3).encode(
         x=alt.X("mean_score:Q", title="Average risk", axis=alt.Axis(format="%" if as_prob else "~g"),
                 scale=alt.Scale(domain=[0, float(bars["mean_score"].max()) * 1.12 or 1], nice=False)),
         y=alt.Y("district:N", sort="-x", title=None),
         color=alt.condition("datum.selected", alt.value(ACCENT), alt.value(MUTED)),
+        opacity=alt.condition("datum.sparse", alt.value(0.35), alt.value(1.0)),
         tooltip=["district:N", "band:N",
                  alt.Tooltip("mean_score:Q", title="avg risk", format=".1%" if as_prob else ".3g"),
                  alt.Tooltip("alerts:Q", title="crew alerts"), alt.Tooltip("sites:Q", title="sites reporting")],
     )
     labels = bar_ch.mark_text(align="left", dx=4, color="#344054").encode(
         text=alt.Text("alerts:Q", format="d"), color=alt.value("#344054"))
-    st.altair_chart(fit((bar_ch + labels).properties(height=300)), **FULL_WIDTH)
-    st.caption("Number at the end of each bar = crew alerts in that district.")
+    st.altair_chart(fit((bar_ch + labels).properties(height=max(300, 26 * len(bars)))), **FULL_WIDTH)
+    note = (f" Faded bars: fewer than {MIN_SITES} sites reporting, so their average is unreliable."
+            if bars["sparse"].any() else "")
+    st.caption("Number at the end of each bar = crew alerts in that district." + note)
 
 # --------------------------------------------------------------------------- site table
 st.subheader(f"Sites in {district}, highest risk first")
 table = pd.DataFrame({
     "Site": d_sites["site_id"],
-    "Risk": d_sites["score"],
+    "Risk": d_sites["score"] * 100 if as_prob else d_sites["score"],
     "Priority": d_sites["band"],
     "Crew alert": d_sites["alert"],
     "Citywide rank": d_sites["citywide_rank"],
 })
 if hindsight:
     table["Outage happened"] = d_sites["y"].astype(bool)
-risk_col = (st.column_config.ProgressColumn("Risk", format="percent", min_value=0.0, max_value=1.0)
+risk_col = (st.column_config.ProgressColumn("Risk", format="%.0f%%", min_value=0.0, max_value=100.0)
             if as_prob else st.column_config.NumberColumn("Risk score", format="%.3f"))
 st.dataframe(
     table, hide_index=True, height=min(420, 38 + 35 * len(table)), **FULL_WIDTH,
     column_config={
         "Risk": risk_col,
         "Crew alert": st.column_config.CheckboxColumn("Crew alert", help=f"In today's citywide top {BUDGET}"),
+        "Priority": st.column_config.TextColumn(
+            "Priority", help="Compared with all site-days for this model. On a quiet day a crew-alert "
+                             "site can still be Typical: it is among today's riskiest, not unusual overall."),
         "Citywide rank": st.column_config.NumberColumn("Citywide rank", help="1 = riskiest site in Accra today"),
     },
 )
@@ -277,8 +292,8 @@ with st.container(border=True):
     st.markdown(
         f"""
 - **A risk estimate, not a guarantee.** Many outages will come on days marked *Typical*, and many *High* days pass without one.
-- **Old data.** The model learned from GridWatch sensors in 2019–2020. The grid, demand and load-shedding schedules may have changed since.
-- **Limited coverage.** Only {preds['district'].nunique()} districts and a few hundred sensor sites. A district's number reflects *its sensor sites*, not every customer. Districts with few sites (e.g. Kwabenya) are very uncertain.
+- **Old data.** The model learned from GridWatch sensors in {TRAIN_YEARS}. The grid, demand and load-shedding schedules may have changed since.
+- **Limited coverage.** {preds['district'].nunique()} districts and {preds['site_id'].nunique():,} sensor sites. A district's number reflects *its sensor sites*, not every customer. Districts with few sites ({SPARSE}) are very uncertain.
 - **Silent sensors are invisible.** A site that stops reporting gets no forecast; that can happen during long outages.
 - **Unequal accuracy is possible.** The model may be more accurate in some districts than others; see the fairness review in the report before using it to allocate resources.
 - **Decision support only.** Use alongside feeder data, crew knowledge and customer reports. Do not use it to decide who receives power.
