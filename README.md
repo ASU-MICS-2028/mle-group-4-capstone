@@ -118,6 +118,14 @@ os.environ["OUTAGE_MODELS"] = "/content/drive/MyDrive/ics553/models"
 
 `check` prints every resolved folder and whether it exists. If something is wrong, fix `.env`, not the code.
 
+### Troubleshooting setup
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `No module named outage` although the venv is active | The editable install points to an old folder (repo was moved or renamed after `pip install -e .`) | Re-run `pip install -e .` (or `uv pip install -e .`) from the repo root |
+| `UnicodeEncodeError: 'charmap' codec ...` on Windows | Console uses cp1252 and cannot print polars tables | Fixed in `pipeline.py` (output forced to UTF-8). For other scripts: `$env:PYTHONIOENCODING="utf-8"` |
+| `No module named pip` inside `.venv` | The venv was created by `uv` (no pip inside) | Use `uv pip install ...` instead of `pip install ...` |
+
 ## Pipeline status
 
 | Step | Stage | Owner | Status |
