@@ -161,13 +161,63 @@ def summarise(dev: pl.DataFrame, site: pl.DataFrame) -> dict[str, pl.DataFrame]:
             "q3_rssi_coverage_correlation": corr}
 
 
+def firmware_sites(raw: Path, start: date, end: date, fw: str) -> pl.DataFrame:
+    """Every day in [start, end]: per site, how much of its data comes from devices on firmware `fw`.
+
+    Output has site ids only (already in the team's shared files): no device or respondent ids.
+    """
+    rows = []
+    for f in sample_files(raw, start, end, 1):
+        dd = (pl.scan_csv(f, infer_schema=False)
+              .select("core_id", "site_id", "district", "firmware_version", "is_powered")
+              .filter(pl.col("core_id").is_not_null())
+              .with_columns(fw=pl.col("firmware_version").cast(pl.Float64, strict=False)
+                            .cast(pl.Int64, strict=False).cast(pl.Utf8))
+              .group_by("core_id", "site_id").agg(
+                  district=pl.col("district").mode().first(),
+                  is_fw=(pl.col("fw") == fw).any())
+              .collect())
+        site_day = dd.group_by("site_id").agg(
+            district=pl.col("district").mode().first(),
+            devices=pl.len(), fw_devices=pl.col("is_fw").sum())
+        rows.append(site_day.with_columns(date=pl.lit(date.fromisoformat(f.stem))))
+    sd = pl.concat(rows)
+    return (sd.group_by("site_id").agg(
+        district=pl.col("district").mode().first(),
+        site_days=pl.len(),
+        site_days_with_fw=(pl.col("fw_devices") > 0).sum(),
+        site_days_all_fw=(pl.col("fw_devices") == pl.col("devices")).sum(),
+        device_days=pl.col("devices").sum(),
+        fw_device_days=pl.col("fw_devices").sum(),
+        first_day_with_fw=pl.col("date").filter(pl.col("fw_devices") > 0).min(),
+        last_day_with_fw=pl.col("date").filter(pl.col("fw_devices") > 0).max())
+        .filter(pl.col("site_days_with_fw") > 0)
+        .with_columns(share_site_days_with_fw=pl.col("site_days_with_fw") / pl.col("site_days"),
+                      share_device_days_fw=pl.col("fw_device_days") / pl.col("device_days"))
+        .sort(["district", "site_id"]))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--raw", required=True, type=Path)
     ap.add_argument("--every", type=int, default=7)
     ap.add_argument("--start", default="2018-07-01")
     ap.add_argument("--end", default="2023-12-31")
+    ap.add_argument("--firmware-sites", metavar="FW",
+                    help="instead of the sampled checks: list sites with a device on firmware FW, every day "
+                         "in --start..--end (e.g. --firmware-sites 26 --start 2019-01-01 --end 2020-12-31)")
     a = ap.parse_args()
+
+    if a.firmware_sites:
+        t0 = time.time()
+        t = firmware_sites(a.raw, date.fromisoformat(a.start), date.fromisoformat(a.end), a.firmware_sites)
+        out = Path(__file__).resolve().parents[3] / "report" / "tables" / "quality"
+        out.mkdir(parents=True, exist_ok=True)
+        name = f"q1_fw{a.firmware_sites}_sites_{a.start[:4]}_{a.end[:4]}.csv"
+        t.write_csv(out / name)
+        print(f"[quality] {t.height} sites with firmware {a.firmware_sites} -> report/tables/quality/{name} "
+              f"({time.time() - t0:.0f}s)")
+        return
 
     paths = get_paths(load_params())
     files = sample_files(a.raw, date.fromisoformat(a.start), date.fromisoformat(a.end), a.every)
