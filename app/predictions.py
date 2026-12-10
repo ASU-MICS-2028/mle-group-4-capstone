@@ -45,6 +45,8 @@ class Source:
     label: str          # human-readable description of where the data came from
     path: Path | None
     meta: dict
+    is_baseline: bool = False   # only C's persistence baselines, no trained model yet
+    hidden_splits: tuple = ()   # splits dropped from view (e.g. "train")
 
 
 # --------------------------------------------------------------------------- params / paths
@@ -64,20 +66,27 @@ def load_settings() -> tuple[dict, Path | None]:
 
 
 def find_predictions(models_dir: Path | None) -> Path | None:
-    """Explicit OUTAGE_PREDICTIONS file wins; else the highest predictions_vN.parquet."""
+    """Explicit OUTAGE_PREDICTIONS file wins; else the highest predictions_vN.parquet (final models);
+    else the highest predictions_baseline_vN.parquet (C's persistence baselines)."""
     explicit = os.environ.get("OUTAGE_PREDICTIONS", "").strip()
     if explicit:
         p = Path(explicit)
         return p if p.is_file() else None
     if models_dir is None or not models_dir.is_dir():
         return None
+    for pattern in (r"predictions_v(\d+)\.parquet", r"predictions_baseline_v(\d+)\.parquet"):
+        versions = {p: int(m.group(1)) for p in models_dir.glob("predictions_*.parquet")
+                    if (m := re.fullmatch(pattern, p.name))}
+        if versions:
+            return max(versions, key=versions.get)
+    return None
 
-    def version(p: Path) -> int:
-        m = re.search(r"predictions_v(\d+)\.parquet$", p.name)
-        return int(m.group(1)) if m else -1
 
-    files = [p for p in models_dir.glob("predictions_v*.parquet") if version(p) >= 0]
-    return max(files, key=version) if files else None
+def visible_splits(df: pd.DataFrame) -> pd.DataFrame:
+    """Hide training rows when held-out rows exist: a trained model's scores on its own
+    training data look better than anything a planner would see in practice."""
+    held_out = df["split"].isin(["val", "test"])
+    return df[held_out] if held_out.any() else df
 
 
 # --------------------------------------------------------------------------- loading
@@ -121,7 +130,11 @@ def load(params: dict, models_dir: Path | None) -> tuple[pd.DataFrame, Source, l
             if not problems:
                 meta_file = path.with_suffix(".meta.json")
                 meta = json.loads(meta_file.read_text()) if meta_file.exists() else {}
-                return normalise(raw), Source(False, path.name, path, meta), warnings
+                df = normalise(raw)
+                shown = visible_splits(df)
+                hidden = tuple(sorted(set(df["split"]) - set(shown["split"])))
+                is_baseline = bool(shown["model"].str.startswith("persistence").all())
+                return shown, Source(False, path.name, path, meta, is_baseline, hidden), warnings
             warnings.append(f"`{path.name}` was found but cannot be used ({'; '.join(problems)}).")
         except Exception as exc:  # noqa: BLE001
             warnings.append(f"`{path.name}` could not be read: {exc}")
@@ -203,4 +216,30 @@ def site_band(df: pd.DataFrame) -> pd.Series:
 
 
 def scores_are_probabilities(df: pd.DataFrame) -> bool:
-    return bool(df["score"].between(0, 1).all())
+    """True only for scores that can be read as a chance of outage: within [0, 1], more than
+    two distinct values (a 0/1 rule is a flag, not a probability), and not a persistence rule."""
+    if df.empty or df["model"].astype(str).str.startswith("persistence").any():
+        return False
+    return bool(df["score"].between(0, 1).all() and df["score"].nunique() > 2)
+
+
+MODEL_NAMES = {
+    "lightgbm": "LightGBM",
+    "random_forest": "Random forest",
+    "logreg": "Logistic regression",
+    "logistic_regression": "Logistic regression",
+    "gru": "GRU",
+    "persistence": "Persistence baseline",
+    "persistence_prev_day": "Persistence: outage yesterday (0/1)",
+    "persistence_recent": "Persistence: recent outage history",
+}
+
+
+def model_label(model: str) -> str:
+    return MODEL_NAMES.get(model, model.replace("_", " ").capitalize())
+
+
+def model_order(models) -> list[str]:
+    """Trained models first (LightGBM preferred), then baselines (the fuller 'recent' one first)."""
+    return sorted(models, key=lambda m: (m.startswith("persistence"), m != "lightgbm",
+                                         m != "persistence_recent", m))
