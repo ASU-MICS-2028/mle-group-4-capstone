@@ -28,5 +28,10 @@ Everyone appends a row **every time** an AI tool is used. D compiles this into t
 
 ## Declaration text (final)
 
-> We used [tool(s)] for [purpose(s)]. All design decisions, analysis and writing were reviewed and owned by
-> the team. No private or personal data were uploaded to any AI tool.
+> We used Claude Code (Anthropic) to help write and test code for the data pipeline, exploratory analysis,
+> labels, features, models, evaluation and the Streamlit app, and to draft documentation. All design
+> decisions, analysis and writing were reviewed and owned by the team; every use is listed in the AI-use log.
+> The data files we shared never contained personal data (respondent IDs and coordinates are removed at
+> ingestion). On one occasion (7 Dec), while inspecting the raw file format, a few raw GridWatch rows,
+> including one line with a respondent ID and location coordinates, were shown to the AI tool. This is
+> recorded in the AI-use log; no other personal data was shared with any AI tool.
