@@ -26,6 +26,7 @@ import argparse
 import importlib.metadata as md
 import platform
 import shutil
+import sys
 import time
 from collections import Counter
 
@@ -77,6 +78,10 @@ def check(params: dict, paths) -> bool:
 
 
 def main(argv: list[str] | None = None) -> None:
+    # Windows consoles default to cp1252, which cannot print polars tables (box-drawing characters).
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(prog="outage.pipeline", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("stage", choices=STAGES)
