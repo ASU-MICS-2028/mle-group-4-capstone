@@ -55,8 +55,8 @@ need no training:
 | **Random forest** | Averages many decision trees on bootstrap samples; captures interactions and non-linear effects with little tuning | Median imputation only (trees are scale-invariant) |
 | **LightGBM** | Gradient-boosted trees: each tree corrects the errors of the previous ones; usually strongest on tabular data | None (handles missing values natively) |
 
-The logistic regression derivation (A, checked by C) and the decision tree / Gini impurity derivation (C) are
-given in Appendix [X]. *[C: derivation to be added.]*
+The logistic regression derivation (A, checked by C) is given in Appendix [A-LR]; the decision tree / Gini
+impurity derivation (C), which underlies the random forest, is given in **Appendix C1**.
 
 ### 4.5 Hyperparameter selection
 
@@ -215,3 +215,89 @@ district breakdown including Mampong.]*
 4. Performance is uneven across districts (Dansoman lowest) and Mampong is untested until the test set.
 5. More years of data (2021-2023, `features_v2`) are the most direct way to test whether the models can
    learn patterns that last.
+
+---
+
+## Appendix C1. Decision trees: the Gini impurity criterion
+
+A decision tree recursively splits the training data with yes/no questions of the form *"is feature j
+greater than threshold t?"*. At every step it chooses the question that makes the two resulting groups as
+**pure** as possible, i.e. as close as possible to all-outage or all-normal. This appendix derives the
+impurity measure, the splitting rule, and why splitting never increases impurity. The random forest (section
+4.4) averages 400 such trees.
+
+### C1.1 Gini impurity
+
+Consider a node holding *n* site-days, of which a share *p* had an outage (y = 1). With class shares
+p_k, the Gini impurity is
+
+$$G = 1 - \sum_k p_k^2 .$$
+
+For our two classes (p and 1 − p):
+
+$$G(p) = 1 - p^2 - (1-p)^2 = 1 - p^2 - 1 + 2p - p^2 = 2p(1-p).$$
+
+**Interpretation.** Draw two site-days from the node at random, with replacement. They have different labels
+with probability p(1 − p) + (1 − p)p = 2p(1 − p) = G. Equivalently, G is the error rate of guessing each label
+at random in the node's proportions. G = 0 for a pure node (p = 0 or 1) and reaches its maximum of 0.5 at
+p = 0.5. Our training split has n = 25,482 and 2,368 outages, so p = 0.0929 and G = 0.1686
+(`gini_worked_example_v1.csv`).
+
+### C1.2 Splitting rule: Gini gain
+
+A question (j, t) divides a node into a "yes" child L (x_j > t) and a "no" child R, with sizes n_L, n_R and
+outage shares p_L, p_R. The impurity after the split is the size-weighted average
+
+$$G_{\text{split}}(j,t) = \frac{n_L}{n}\,G(p_L) + \frac{n_R}{n}\,G(p_R),$$
+
+and the **Gini gain** is
+
+$$\Delta G(j,t) = G(p) - G_{\text{split}}(j,t).$$
+
+The tree chooses $(j^*, t^*) = \arg\max_{j,t} \Delta G(j,t)$. For each feature, only the midpoints between
+consecutive sorted distinct values need to be checked as thresholds, because any threshold between two
+neighbouring values produces the same partition.
+
+### C1.3 Splitting never increases impurity
+
+**Claim.** ΔG(j, t) ≥ 0 for every split, with equality only when p_L = p_R.
+
+**Proof.** Let w_L = n_L/n and w_R = n_R/n (w_L + w_R = 1). The parent's share is the weighted mean of the
+children's shares: $p = w_L p_L + w_R p_R$. Since G''(p) = −4 < 0, G is strictly concave on [0, 1], so by
+Jensen's inequality
+
+$$G(w_L p_L + w_R p_R) \;\ge\; w_L\,G(p_L) + w_R\,G(p_R),$$
+
+i.e. G(p) ≥ G_split, so ΔG ≥ 0. Strict concavity gives equality only if p_L = p_R, a split that separates
+nothing. ∎
+
+A consequence: an unrestricted tree keeps finding splits with positive gain until every leaf is pure,
+which memorises the training data. This is why the tree size is limited (section 4.5: depth ≤ 6 and at least
+20 site-days per leaf were selected) and why the random forest still shows a train-validation gap (Table 5.2).
+
+### C1.4 Leaf prediction
+
+A leaf predicts its training outage share, $\hat p = \frac{1}{n_\ell}\sum_{i \in \ell} y_i$. This is the
+maximum-likelihood estimate of a Bernoulli probability and the constant that minimises squared error within
+the leaf. Trees therefore output **probabilities**, which is consistent with the good calibration in section 5.4.
+
+### C1.5 Worked example: the first split on our training data
+
+Table C1 (`report/tables/models/gini_worked_example_v1.csv`) evaluates three candidate first questions on
+the training split (parent: n = 25,482, p = 0.0929, G = 0.1686).
+
+| Question | Yes: n, outage share, G | No: n, outage share, G | G_split | Gain ΔG |
+|---|---|---|---|---|
+| Hours since last long outage > 48 | 21,525 · 0.074 · 0.137 | 3,957 · 0.195 · 0.314 | 0.16477 | **0.00382** |
+| Outage minutes in past week > 60 | 10,173 · 0.139 · 0.239 | 15,309 · 0.063 · 0.117 | 0.16580 | 0.00278 |
+| Long outage in past 24 h | 2,156 · 0.192 · 0.311 | 23,326 · 0.084 · 0.153 | 0.16675 | 0.00183 |
+
+Check for the best question: (21,525 / 25,482) × 0.1374 + (3,957 / 25,482) × 0.3138 = 0.1161 + 0.0487 =
+0.1648, and ΔG = 0.1686 − 0.1648 = 0.0038. Of these three, the tree would first ask whether a long outage
+happened within the last 48 hours: sites where one did have an outage rate of 19.5 %, against 7.4 % for the
+rest. This agrees with the permutation importance in section 5.5, where time since the last long outage is
+among the most important features.
+
+**Note on LightGBM.** LightGBM also grows trees by greedy splitting, but scores a split by the reduction in
+the model's loss (log-loss, using its first and second derivatives), not by Gini. The recursive procedure and
+the leaf-size limits are the same.

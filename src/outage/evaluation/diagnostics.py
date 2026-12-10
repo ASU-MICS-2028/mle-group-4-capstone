@@ -175,6 +175,31 @@ def importance_figure(tables: dict[str, pd.DataFrame], out_dir: Path, top: int =
     return save(fig, out_dir, "permutation_importance_val")
 
 
+def gini(p) -> float:
+    """Gini impurity of a node with outage share p (binary case): 1 - p^2 - (1 - p)^2 = 2p(1 - p)."""
+    return 2 * p * (1 - p)
+
+
+def gini_split_table(train: pd.DataFrame, questions: list[tuple[str, float]]) -> pd.DataFrame:
+    """Worked example for the decision tree appendix: for each candidate first split 'feature > threshold'
+    on the TRAIN rows, the size, outage share and Gini of each child, the weighted Gini and the gain."""
+    n, p = len(train), train["y"].mean()
+    rows = []
+    for col, thr in questions:
+        yes = train[col] > thr
+        nl, nr = int(yes.sum()), int((~yes).sum())
+        pl, pr = train.loc[yes, "y"].mean(), train.loc[~yes, "y"].mean()
+        w = nl / n * gini(pl) + nr / n * gini(pr)
+        rows.append({"question": f"{col} > {thr:g}", "n_parent": n, "p_parent": p, "gini_parent": gini(p),
+                     "n_yes": nl, "pos_yes": int(train.loc[yes, "y"].sum()), "p_yes": pl, "gini_yes": gini(pl),
+                     "n_no": nr, "pos_no": int(train.loc[~yes, "y"].sum()), "p_no": pr, "gini_no": gini(pr),
+                     "gini_weighted": w, "gain": gini(p) - w})
+    return pd.DataFrame(rows).sort_values("gain", ascending=False).reset_index(drop=True)
+
+
+GINI_QUESTIONS = [("f_prev_day_long", 0.5), ("f_out_min_168h", 60), ("f_hours_since_long", 48)]
+
+
 def make_diagnostic_figures(predictions: dict[str, pd.DataFrame], out_dir, tables_dir, budget: int) -> list:
     """Write the report-ready diagnostic figures and their tables; return the figure paths."""
     out_dir, tables_dir = Path(out_dir), Path(tables_dir)
@@ -205,6 +230,9 @@ def main() -> None:
     paths = make_diagnostic_figures(load_val_predictions(params), figs, tables, budget)
 
     feats = load_features(params)
+    train_rows = feats[feats["split"] == "train"]
+    gini_split_table(train_rows, GINI_QUESTIONS).round(5).to_csv(tables / f"gini_worked_example_v{version}.csv",
+                                                                  index=False)
     val = feats[feats["split"] == "val"]
     cols = feature_columns(feats)
     imp = {}
