@@ -7,6 +7,7 @@ Everyone appends a row **every time** an AI tool is used. D compiles this into t
 |---|---|---|---|---|
 | 2026-12-09 | B | Claude Code | Drafted report/draft/B_data_pipeline_technical_report.md from existing evidence files | To review numbers and write the marked paragraphs (findings, contribution) myself |
 | 2026-12-09 | B | Claude Code | Step 9: split + site_fold code, features_v1 writer, generated data dictionary, split tests | Approved the provisional split; checked no personal columns in the handoff file |
+| 2026-12-10 | C | Claude Code | Evaluation metrics (PR-AUC, recall/precision at budget with tie handling, F1, ECE), day-level bootstrap CIs incl. paired model differences, persistence baselines, 16 hand-checked tests | _C to fill: what you reviewed/checked_ |
 | 2026-12-09 | B | Claude Code | Step 8: feature builder (31 features), truncation-based leakage check, 6 leakage tests, evidence | Approved the feature list and the safe persistence rule; checked the truncation test passes on real data |
 | 2026-12-09 | B | Claude Code | Step 7: `labels` stage, LABELS schema, freeze record, label evidence; drafted docs/eda_findings.md for B to rewrite | Made the decisions (2018 out, coverage 80 %, feature list); approved the label freeze |
 | 2026-12-09 | B | Claude Code | Step 6: label function (draft for step 7), EDA tables/figures/summary, 8 label tests | Chose the signal cut-off (before 2020-04-01) to avoid test-period peeking; reviewing tables and writing the Findings myself |

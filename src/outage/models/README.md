@@ -1,6 +1,6 @@
 # `models/`: baselines, classical models, GRU
 
-**Owner:** C (Modelling lead) · **Reviewer:** A · **Status:** ⬜ not started
+**Owner:** C (Modelling lead) · **Reviewer:** A · **Status:** 🟨 in progress
 
 ## Input → Output
 
@@ -33,7 +33,8 @@ Metrics and diagnostics live in [`../evaluation/`](../evaluation/README.md).
 ## Tasks (execution plan)
 
 - [ ] Repo, shared Colab, seed utility, metrics skeleton (Sun)
-- [ ] Temporal split check; persistence + logistic regression; PR-AUC and recall@budget on val (Mon 18:00)
+- [x] Persistence baselines `prev_day` and `recent` (`baselines.py`, tests: `tests/test_baselines.py`)
+- [ ] Temporal split check; logistic regression; PR-AUC and recall@budget on val (Mon 18:00)
 - [ ] Random forest + LightGBM with simple search on val (Tue 14:00)
 - [ ] GRU with weighted loss, early stopping (Tue 20:00)
 - [ ] Decision tree (Gini) derivation; check A's logistic regression derivation (Tue 21:00)
