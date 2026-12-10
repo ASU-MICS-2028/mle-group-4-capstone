@@ -8,10 +8,13 @@ label (outage >= X min in the next 24 h); `score` is the model's risk score.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import sys
+import tempfile
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -76,6 +79,9 @@ def find_prediction_files(models_dir: Path | None) -> list[Path]:
     model, e.g. predictions_lgbm_v2) and predictions_baseline_vN.parquet. The all-in-one file comes
     first, so it wins if a model appears twice.
     """
+    url = os.environ.get("OUTAGE_PREDICTIONS_URL", "").strip()
+    if url:  # hosted app: the file lives online, its link is a secret (never in the public repo)
+        return [download(url)]
     explicit = os.environ.get("OUTAGE_PREDICTIONS", "").strip()
     if explicit:
         p = Path(explicit)
@@ -88,6 +94,22 @@ def find_prediction_files(models_dir: Path | None) -> list[Path]:
     newest = max(int(m["version"]) for _, m in found)
     files = [(p, m["name"] or "") for p, m in found if int(m["version"]) == newest]
     return [p for p, name in sorted(files, key=lambda t: (t[1] != "", t[1] == "baseline", t[1]))]
+
+
+def download(url: str) -> Path:
+    """Download a predictions file once per server (cached in the temp folder by URL)."""
+    target = Path(tempfile.gettempdir()) / f"predictions_hosted_{hashlib.sha1(url.encode()).hexdigest()[:10]}.parquet"
+    if not target.exists():
+        part = target.with_suffix(".part")
+        with urllib.request.urlopen(url, timeout=60) as r, open(part, "wb") as f:
+            f.write(r.read())
+        with open(part, "rb") as f:
+            if f.read(4) != b"PAR1":  # e.g. a Drive sign-in page instead of the file
+                part.unlink()
+                raise ValueError("the predictions link did not return a Parquet file; check it is shared "
+                                 "as 'Anyone with the link' and uses the direct-download form")
+        part.rename(target)
+    return target
 
 
 def visible_splits(df: pd.DataFrame) -> pd.DataFrame:
@@ -207,7 +229,7 @@ def make_demo_predictions(params: dict) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- derived views
-BANDS = ("Typical", "Elevated", "High")
+BANDS = ("Normal", "Elevated", "High")
 
 
 def add_alerts(df: pd.DataFrame, budget: int) -> pd.DataFrame:

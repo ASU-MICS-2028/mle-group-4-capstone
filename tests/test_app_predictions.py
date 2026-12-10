@@ -126,3 +126,22 @@ def test_demo_data_follows_any_split():
     demo = P.make_demo_predictions(params)
     assert len(demo) > 0 and demo["cutoff_ts"].min() >= pd.Timestamp("2022-01-02")
     assert set(demo["split"]) == {"val", "test"}
+
+
+def test_hosted_url_is_downloaded_and_checked(tmp_path, monkeypatch):
+    good = tmp_path / "good.parquet"
+    _write(good, "lgbm")
+    monkeypatch.setenv("OUTAGE_PREDICTIONS_URL", good.as_uri())
+    monkeypatch.setattr(P.tempfile, "gettempdir", lambda: str(tmp_path / "cache"))
+    (tmp_path / "cache").mkdir()
+    df, src, warnings = P.load(P.DEFAULT_PARAMS, None)
+    assert not src.is_demo and set(df["model"]) == {"lgbm"}
+
+    bad = tmp_path / "signin.html"
+    bad.write_text("<html>Sign in</html>")
+    monkeypatch.setenv("OUTAGE_PREDICTIONS_URL", bad.as_uri())
+    try:
+        P.find_prediction_files(None)
+        raise AssertionError("expected ValueError")
+    except ValueError as e:
+        assert "did not return a Parquet file" in str(e)
