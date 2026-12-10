@@ -5,12 +5,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from outage.models.classical import feature_columns, logreg_coefficients, make_model
-from outage.models.train import predictions_frame, tune
+from outage.models.classical import feature_columns, logreg_coefficients, make_model, tree_importances
+from outage.models.train import hp_grid, predictions_frame, tune
 
 PARAMS = {"seed": 0, "decision": {"alert_budget_per_day": 2}, "evaluation": {"select_by": "pr_auc"},
-          "models": {"logreg": {"C_grid": [0.01, 1.0], "class_weight_grid": [None, "balanced"],
-                                "categorical": ["f_month"]}}}
+          "models": {"logreg": {"categorical": ["f_month"],
+                                "grid": {"C": [0.01, 1.0], "class_weight": [None, "balanced"]}},
+                     "rf": {"fixed": {"n_estimators": 30}, "grid": {"max_depth": [3, None], "min_samples_leaf": [20]}},
+                     "lgbm": {"fixed": {"learning_rate": 0.1}, "grid": {"n_estimators": [30], "num_leaves": [3, 7]}}}}
 
 
 def synthetic(n_days=120, n_sites=10, seed=0):
@@ -75,6 +77,26 @@ def test_predictions_schema():
     model, _, _ = tune("logreg", PARAMS, 0, df)
     p = predictions_frame(model, df, "logreg", 0)
     assert list(p.columns) == ["site_id", "district", "cutoff_ts", "split", "y", "score", "model", "seed"]
+
+
+@pytest.mark.parametrize("name", ["rf", "lgbm"])
+def test_trees_learn_the_signal_and_tune(name):
+    df = synthetic()
+    model, hp, table = tune(name, PARAMS, 0, df)
+    assert len(table) == 2
+    imp = dict(tree_importances(model, feature_columns(df)))
+    assert imp["f_out_min_24h"] > imp["f_noise"]                 # the planted signal is used most
+    p = predictions_frame(model, df, name, 0)["score"]
+    assert p.between(0, 1).all()
+
+
+@pytest.mark.parametrize("name", ["rf", "lgbm"])
+def test_trees_handle_missing_values_and_are_reproducible(name):
+    df = synthetic()
+    df.loc[df.index[:20], "f_out_min_24h"] = np.nan
+    cols = feature_columns(df)
+    fit = lambda: make_model(name, PARAMS, 7, cols, **hp_grid(name, PARAMS)[0]).fit(df[cols], df["y"])
+    assert np.allclose(fit().predict_proba(df[cols]), fit().predict_proba(df[cols]))   # same seed, same model
 
 
 def test_unknown_model():

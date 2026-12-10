@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -51,19 +52,33 @@ def _logreg_preprocessor(feature_cols: list[str], categorical: list[str]) -> Col
 
 
 def make_model(name: str, params: dict, seed: int, feature_cols: list[str], **hp) -> Pipeline:
-    """Return an unfitted pipeline by name. `hp` = hyperparameters chosen on validation.
+    """Return an unfitted pipeline by name. `hp` = hyperparameters chosen on validation, added to the
+    model's `fixed` settings from params.yaml.
 
-    logreg: hp C (default 1.0), class_weight (default None).
+    logreg: impute + log + scale + one-hot, then LogisticRegression
+    rf:     impute (train median), then RandomForestClassifier. Trees need no scaling.
+    lgbm:   LGBMClassifier directly: it handles missing values itself and needs no scaling.
     """
+    cfg = params.get("models", {}).get(name, {})
+    hp = {**cfg.get("fixed", {}), **hp}
     if name == "logreg":
-        cfg = params.get("models", {}).get("logreg", {})
         return Pipeline([
             ("prep", _logreg_preprocessor(feature_cols, cfg.get("categorical", []))),
             ("clf", LogisticRegression(C=hp.get("C", 1.0), class_weight=hp.get("class_weight"),
                                        max_iter=5000, random_state=seed)),
         ])
-    if name in ("rf", "lgbm"):
-        raise NotImplementedError(f"{name}: next PR")
+    if name == "rf":
+        return Pipeline([
+            ("prep", ColumnTransformer([("impute", SimpleImputer(strategy="median"), feature_cols)])),
+            ("clf", RandomForestClassifier(**hp, n_jobs=-1, random_state=seed)),
+        ])
+    if name == "lgbm":
+        from lightgbm import LGBMClassifier
+
+        return Pipeline([
+            ("prep", ColumnTransformer([("pass", "passthrough", feature_cols)])),
+            ("clf", LGBMClassifier(**hp, random_state=seed, n_jobs=-1, verbose=-1)),
+        ])
     raise ValueError(f"unknown model {name!r}: use logreg | rf | lgbm")
 
 
@@ -73,3 +88,14 @@ def logreg_coefficients(model: Pipeline) -> list[tuple[str, float]]:
     names = model.named_steps["prep"].get_feature_names_out()
     coefs = model.named_steps["clf"].coef_[0]
     return sorted(zip(names, coefs.round(4).tolist()), key=lambda t: -abs(t[1]))
+
+
+def tree_importances(model: Pipeline, feature_cols: list[str]) -> list[tuple[str, float]]:
+    """(feature, share of total importance) for rf / lgbm, largest first.
+
+    rf: mean decrease in impurity; lgbm: split counts. Both are rough and favour features with many
+    distinct values: use permutation importance (evaluation/diagnostics) for the report.
+    """
+    imp = np.asarray(model.named_steps["clf"].feature_importances_, dtype=float)
+    imp = imp / imp.sum() if imp.sum() else imp
+    return sorted(zip(feature_cols, imp.round(4).tolist()), key=lambda t: -t[1])

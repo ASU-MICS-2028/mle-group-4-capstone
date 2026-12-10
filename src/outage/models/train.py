@@ -30,11 +30,10 @@ def load_features(params: dict) -> pd.DataFrame:
 
 
 def hp_grid(model_name: str, params: dict) -> list[dict]:
-    """Every hyperparameter combination to try, from params.yaml."""
-    if model_name == "logreg":
-        cfg = params["models"]["logreg"]
-        return [{"C": c, "class_weight": w} for c, w in itertools.product(cfg["C_grid"], cfg["class_weight_grid"])]
-    raise NotImplementedError(model_name)
+    """Every hyperparameter combination to try: params.yaml -> models.<name>.grid."""
+    grid = params["models"][model_name]["grid"]
+    keys = list(grid)
+    return [dict(zip(keys, values)) for values in itertools.product(*(grid[k] for k in keys))]
 
 
 def _val_metrics(val: pd.DataFrame, scores, budget: int) -> dict:
@@ -64,7 +63,8 @@ def tune(model_name: str, params: dict, seed: int, feats: pd.DataFrame):
         if best is None or m[key] > best[2][key]:
             best = (model, hp, m)
     table = pd.DataFrame(rows)
-    table["class_weight"] = table["class_weight"].fillna("none")
+    for c in hp_grid(model_name, params)[0]:          # None in a grid (e.g. max_depth) -> readable "none"
+        table[c] = table[c].astype(object).where(table[c].notna(), "none")
     return best[0], best[1], table
 
 
@@ -106,10 +106,10 @@ def main() -> None:
     from outage.config import REPO_ROOT, load_params
     from outage.evaluation.bootstrap import bootstrap_ci, paired_bootstrap_diff
     from outage.models.baselines import persistence_predictions
-    from outage.models.classical import logreg_coefficients
+    from outage.models.classical import feature_columns as fcols, logreg_coefficients, tree_importances
 
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("model", choices=["logreg"])
+    ap.add_argument("model", choices=["logreg", "rf", "lgbm"])
     args = ap.parse_args()
 
     params = load_params()
@@ -139,11 +139,17 @@ def main() -> None:
         verdict = "better" if lo > 0 else ("worse" if hi < 0 else "no clear difference")
         print(f"  {args.model} - persistence {label}: {dpt:+.3f} [{lo:+.3f}, {hi:+.3f}] -> {verdict}")
 
+    tables = REPO_ROOT / "report" / "tables" / "models"
     if args.model == "logreg":
         coefs = pd.DataFrame(logreg_coefficients(model), columns=["feature", "coefficient"])
-        coefs.to_csv(REPO_ROOT / "report" / "tables" / "models" / f"logreg_coefficients_v{version}.csv", index=False)
+        coefs.to_csv(tables / f"logreg_coefficients_v{version}.csv", index=False)
         print("\nLargest coefficients (effect per 1 sd on the log-odds):")
         print(coefs.head(12).to_string(index=False))
+    else:
+        imp = pd.DataFrame(tree_importances(model, fcols(feats)), columns=["feature", "importance_share"])
+        imp.to_csv(tables / f"{args.model}_importances_v{version}.csv", index=False)
+        print("\nMost used features (share of built-in importance; rough, see diagnostics):")
+        print(imp.head(12).to_string(index=False))
 
 
 if __name__ == "__main__":
