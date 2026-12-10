@@ -42,3 +42,10 @@ def test_predictions_schema():
     p = persistence_predictions(feats(), "recent")
     assert list(p.columns) == ["site_id", "district", "cutoff_ts", "split", "y", "score", "model", "seed"]
     assert (p["model"] == "persistence_recent").all() and len(p) == 4
+
+
+def test_recent_handles_missing_history():
+    f = feats().astype({"f_out_min_168h": "float"})
+    f.loc[3, "f_out_min_168h"] = float("nan")       # 5 such rows in features_v1
+    s = persistence_scores(f, "recent")
+    assert not pd.isna(s).any() and s[3] == 0.0
