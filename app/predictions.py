@@ -68,7 +68,7 @@ def load_settings() -> tuple[dict, Path | None]:
         return DEFAULT_PARAMS, None
 
 
-PRED_FILE = re.compile(r"predictions_(?:(?P<name>[A-Za-z0-9_]+?)_)?v(?P<version>\d+)\.parquet")
+PRED_FILE = re.compile(r"predictions_(?:(?P<name>[A-Za-z0-9_]+?)_)?v(?P<version>\d+)(?P<test>_test)?\.parquet")
 
 
 def find_prediction_files(models_dir: Path | None) -> list[Path]:
@@ -76,8 +76,9 @@ def find_prediction_files(models_dir: Path | None) -> list[Path]:
 
     OUTAGE_PREDICTIONS (one file) wins. Otherwise every file of the newest version N in the models
     folder: predictions_vN.parquet (all models in one file), predictions_<model>_vN.parquet (one per
-    model, e.g. predictions_lgbm_v2) and predictions_baseline_vN.parquet. The all-in-one file comes
-    first, so it wins if a model appears twice.
+    model, e.g. predictions_lgbm_v2), predictions_baseline_vN.parquet, and the 2023 test-set files
+    C writes once at the end (predictions_<model>_vN_test.parquet). The all-in-one file comes first,
+    so it wins if a model and split appear twice.
     """
     url = os.environ.get("OUTAGE_PREDICTIONS_URL", "").strip()
     if url:  # hosted app: the file lives online, its link is a secret (never in the public repo)
@@ -92,8 +93,8 @@ def find_prediction_files(models_dir: Path | None) -> list[Path]:
     if not found:
         return []
     newest = max(int(m["version"]) for _, m in found)
-    files = [(p, m["name"] or "") for p, m in found if int(m["version"]) == newest]
-    return [p for p, name in sorted(files, key=lambda t: (t[1] != "", t[1] == "baseline", t[1]))]
+    files = [(p, m["name"] or "", bool(m["test"])) for p, m in found if int(m["version"]) == newest]
+    return [p for p, name, test in sorted(files, key=lambda t: (t[2], t[1] != "", t[1] == "baseline", t[1]))]
 
 
 def download(url: str) -> Path:
@@ -163,8 +164,9 @@ def load(params: dict, models_dir: Path | None) -> tuple[pd.DataFrame, Source, l
         if problems:
             warnings.append(f"`{path.name}` was found but cannot be used ({'; '.join(problems)}).")
             continue
-        seen = set().union(*(set(f["model"].unique()) for f in frames)) if frames else set()
-        raw = raw[~raw["model"].astype(str).isin(seen)]   # a model already loaded from an earlier file
+        # drop (model, split) pairs already loaded from an earlier file; a test file adds new rows
+        seen = set().union(*(set(zip(f["model"].astype(str), f["split"].astype(str))) for f in frames)) if frames else set()
+        raw = raw[[(m, sp) not in seen for m, sp in zip(raw["model"].astype(str), raw["split"].astype(str))]]
         if raw.empty:
             continue
         frames.append(raw)

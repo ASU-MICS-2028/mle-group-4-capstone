@@ -69,7 +69,7 @@ tested in `tests/test_app_predictions.py`).
 - [x] "What this means" text; limitations box
 - [x] Reads C's baseline predictions (`predictions_baseline_vN.parquet`), checked on real features_v1 data
 - [x] Connected to C's real predictions v2 (per-model files); LightGBM is the default model
-- [ ] Test-period (2023) predictions: nothing to code; when C writes them as v3 (or adds test rows), the app shows them
+- [ ] Test-period (2023) predictions: nothing to code; when C runs `predict --final` (files `predictions_<model>_v2_test.parquet`), the app adds 2023 to the dates
 - [x] One-page plain-language user explainer: [`docs/app_user_explainer.md`](../docs/app_user_explainer.md)
 - [x] Demo script for slide 5: [`docs/app_demo_script.md`](../docs/app_demo_script.md), with two demo days and their real numbers
 

@@ -145,3 +145,14 @@ def test_hosted_url_is_downloaded_and_checked(tmp_path, monkeypatch):
         raise AssertionError("expected ValueError")
     except ValueError as e:
         assert "did not return a Parquet file" in str(e)
+
+
+def test_test_set_files_add_rows(tmp_path, monkeypatch):
+    monkeypatch.delenv("OUTAGE_PREDICTIONS", raising=False)
+    monkeypatch.delenv("OUTAGE_PREDICTIONS_URL", raising=False)
+    _write(tmp_path / "predictions_lgbm_v2.parquet", "lgbm", split="val")
+    _write(tmp_path / "predictions_lgbm_v2_test.parquet", "lgbm", split="test")
+    assert _names(P.find_prediction_files(tmp_path)) == ["predictions_lgbm_v2.parquet",
+                                                         "predictions_lgbm_v2_test.parquet"]
+    df, src, _ = P.load(P.DEFAULT_PARAMS, tmp_path)
+    assert set(df["split"]) == {"val", "test"} and len(src.meta["files"]) == 2
