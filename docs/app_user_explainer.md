@@ -33,7 +33,10 @@ feeder data, crew knowledge or customer reports. It must not be used to decide w
 ## Things to keep in mind
 
 - **It will be wrong sometimes.** Outages happen on *Typical* days, and many *High* days pass without one.
-- **It learned from 2019–2020 data** from a few hundred GridWatch sensors in a handful of districts. The grid may have changed since.
+- **It learned from 2019–2021 data** from about 440 GridWatch sensor sites in 21 districts. The grid may have changed since.
+- **Districts with very few sensors** (1–4 sites) are faded in the district chart: their average can swing on one sensor.
+- **About 1 in 4 alerted sites has an outage** (2022 check), versus 8 % of all sites. The list is a big improvement on
+  guessing, but most alerts will still be false alarms.
 - **A silent sensor gets no forecast.** If many sites stop reporting, that can itself be a sign of trouble.
 - **Accuracy may differ between districts.** The project's fairness review reports this per district; read it before
   relying on the app for one area.

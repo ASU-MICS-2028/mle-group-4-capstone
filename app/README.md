@@ -1,6 +1,6 @@
 # `app/`: Streamlit deployment artefact
 
-**Owner:** D (Ethics & communication lead) · **Demo support:** B · **Reviewer:** B · **Status:** 🟨 UI complete; waiting for C's final `predictions_v1.parquet`
+**Owner:** D (Ethics & communication lead) · **Demo support:** B · **Reviewer:** B · **Status:** ✅ runs on C's real predictions v2 (LightGBM, random forest, logistic regression, baselines); test-period predictions pending
 
 A utility planner chooses a **district and date** and sees **outage risk** for the next 24 hours, a short
 plain-language explanation, and a limitations box.
@@ -17,10 +17,10 @@ Then open <http://localhost:8501>. The theme lives in `.streamlit/config.toml` (
 
 ## Inputs
 
-- **Real data**, in this order:
-  1. `OUTAGE_PREDICTIONS=/path/to/file.parquet`, if set (one specific file);
-  2. the highest `predictions_vN.parquet` in the models folder (`params.yaml → paths.models`, i.e. `OUTAGE_MODELS` in `.env`): C's final models;
-  3. the highest `predictions_baseline_vN.parquet` there: C's persistence baselines (blue *Baseline predictions only* banner).
+- **Real data:** `OUTAGE_PREDICTIONS=/path/to/file.parquet` if set (one file); otherwise **every file of the newest
+  version N** in the models folder (`params.yaml → paths.models`, i.e. `OUTAGE_MODELS` in `.env`), combined:
+  `predictions_vN.parquet` (all models), `predictions_<model>_vN.parquet` (C's per-model files, e.g. `predictions_lgbm_v2`)
+  and `predictions_baseline_vN.parquet`. If only baselines exist, a blue *Baseline predictions only* banner is shown.
   Required columns (C's contract): `site_id, district, cutoff_ts, split, y, score, model, seed`.
   Several seeds are averaged; several models appear in the sidebar's *Model* menu (trained models first).
   **Train rows are hidden** whenever val/test rows exist: scores on training data flatter the model.
@@ -48,17 +48,21 @@ tested in `tests/test_app_predictions.py`).
 - [x] Skeleton with dummy predictions: district + date selectors, risk display, explanation (Mon 21:00)
 - [x] "What this means" text; limitations box
 - [x] Reads C's baseline predictions (`predictions_baseline_vN.parquet`), checked on real features_v1 data
-- [ ] Connect the final model: nothing to code; C writes `predictions_v1.parquet` to Drive `models/` and the app uses it
+- [x] Connected to C's real predictions v2 (per-model files); LightGBM is the default model
+- [ ] Test-period (2023) predictions: nothing to code; when C writes them as v3 (or adds test rows), the app shows them
 - [x] One-page plain-language user explainer: [`docs/app_user_explainer.md`](../docs/app_user_explainer.md)
-- [x] Demo script for slide 5: [`docs/app_demo_script.md`](../docs/app_demo_script.md) (fill in the two demo dates once final predictions exist)
+- [x] Demo script for slide 5: [`docs/app_demo_script.md`](../docs/app_demo_script.md), with two demo days and their real numbers
 
 ## Verification
 
-- `tests/test_app_predictions.py`: 10 tests (contract, determinism, seed averaging, alert budget, bands,
-  file discovery and baseline fallback, hidden train rows, probability detection, model order).
+- `tests/test_app_predictions.py`: 12 tests (contract, determinism, seed averaging, alert budget, bands,
+  newest-version file discovery, combining per-model files, skipping a bad file, explicit file, hidden train rows,
+  probability detection, model order).
 - Every district × model × 4 dates × hindsight on/off run headless with Streamlit AppTest, no exceptions:
   Streamlit **1.40.2 / Python 3.12** (pinned) in demo mode and on real baseline predictions, and 1.58 / Python 3.14.
 - Rendered in headless Chrome on 1.40.2 and checked visually in both modes.
+- Real predictions v2 (21 districts, 2022 validation): every district on LightGBM plus every model on 3 districts,
+  × 4 dates × hindsight on/off = 264 AppTest runs on 1.40.2, no exceptions; checked visually.
 
 ## Definition of done
 
