@@ -45,10 +45,17 @@ def write_artifact(df, path: Path, params: dict, schema: Mapping[str, str] | Non
 
         validate(df, schema, path.stem)
     write_parquet(df, path)
+    return write_meta(path, int(df.shape[0]), list(df.columns), params, extra)
+
+
+def write_meta(path: Path, rows: int, columns: list[str], params: dict,
+               extra: dict[str, Any] | None = None) -> dict:
+    """Write the `.meta.json` sibling of `path` (used directly when the Parquet was streamed to disk)."""
+    path = Path(path)
     meta = {
         "file": path.name,
-        "rows": int(df.shape[0]),
-        "columns": list(df.columns),
+        "rows": rows,
+        "columns": columns,
         "params_hash": params_hash(params),
         "git_commit": git_commit(),
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
