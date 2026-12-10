@@ -32,7 +32,11 @@ be sent to.
 - **Firmware 26 hides outages.** Devices on firmware 26 rarely report losing power and instead go silent
   (0.7 % vs 12.7 % of readings unpowered in the same district and year; QC-06). It affected 25 Achimota sites,
   last seen on 2020-03-02 (QC-09), so only the **training** years are affected; validation and test are not.
-  Its effect on the labels is still being measured (B).
+  At those site-days the label positive rate is only 2.5 %, against 8.6 % at other Achimota site-days of
+  2019-2020: outages there are clearly undercounted. **A sensitivity check shows this does not affect the
+  model:** removing the 1,896 affected training rows (1.2 %) changes validation PR-AUC by +0.0002 (95 % CI
+  [−0.0001, +0.0003]) and recall@10 by +0.0007 (CI [0.0000, +0.0015]), no more than removing the same number of
+  random Achimota rows (QC-12, `report/tables/quality/qc12_fw26_sensitivity.csv`).
 - **Days we cannot label are dropped.** A site-day is kept only if ≥ 80 % of it was observed. That keeps
   **47 % of site-days in 2019, 69 % in 2020 and 78-80 % in 2021-2023** [`evidence/step06_eda/2026-12-10_eda_summary.md`].
   Among dropped days whose label can still be known, the positive rate is only 1.8-3.4 %, against 8-10 % for
@@ -102,7 +106,7 @@ homes, would need privacy safeguards before being shown to anyone outside the te
 
 ## Open items
 
-- [ ] B: firmware-26 effect on labels (QC-09) → update §8.2.
+- [x] Firmware-26 effect measured (QC-12) → §8.2 updated.
 - [ ] C: final results → §8.6.
 - [ ] D: align §8.3 with the fairness review; agree wording on site-location privacy (§8.7).
 - [ ] A: keep this section consistent with the Datasheet (B) and Model Card (D).
