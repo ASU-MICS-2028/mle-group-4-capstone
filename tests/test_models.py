@@ -147,3 +147,27 @@ def test_site_sample_keeps_whole_sites():
     half = site_sample(tr, 0.5, seed=0)
     assert half["site_id"].nunique() == 2 and len(half) == 4
     assert site_sample(tr, 1.0, seed=0) is tr
+
+
+def test_predict_refuses_without_final(monkeypatch):
+    import sys
+
+    from outage.models import predict
+    monkeypatch.setattr(sys, "argv", ["predict"])
+    with pytest.raises(SystemExit, match="without --final"):
+        predict.main()
+
+
+def test_compare_finds_test_files_separately(tmp_path, monkeypatch):
+    import polars as pl
+
+    from outage.models import compare
+    rows = {"site_id": [1, 2], "district": ["A", "A"], "cutoff_ts": ["2023-01-02"] * 2, "split": ["test"] * 2,
+            "y": [0, 1], "score": [.1, .9], "model": ["logreg"] * 2, "seed": [42] * 2}
+    pl.DataFrame(rows).write_parquet(tmp_path / "predictions_logreg_v2_test.parquet")
+    pl.DataFrame({**rows, "split": ["val"] * 2}).write_parquet(tmp_path / "predictions_logreg_v2.parquet")
+    monkeypatch.setattr("outage.config.get_paths", lambda p: type("P", (), {"models": tmp_path})())
+    params = {"artifacts": {"features_version": 2}}
+    assert list(compare.load_predictions(params, "test")) == ["logreg"]
+    assert compare.load_predictions(params, "test")["logreg"]["split"].eq("test").all()
+    assert compare.load_predictions(params, "val")["logreg"]["split"].eq("val").all()

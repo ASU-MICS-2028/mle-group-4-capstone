@@ -16,19 +16,58 @@ from outage.evaluation.metrics import expected_calibration_error, pr_auc, precis
 BASELINE = "persistence_recent"
 
 
-def load_val_predictions(params: dict) -> dict[str, pd.DataFrame]:
-    """{model name: its validation rows, sorted the same way so models can be paired}."""
+def load_predictions(params: dict, split: str = "val") -> dict[str, pd.DataFrame]:
+    """{model name: its rows of `split`, sorted the same way so models can be paired}.
+
+    val: predictions_*_vN.parquet (train.py, baselines.py, and any other model in D's schema, e.g. the
+    neural networks); test: predictions_*_vN_test.parquet (predict.py --final)."""
     import polars as pl
 
     from outage.config import get_paths
 
     version = params["artifacts"]["features_version"]
+    pattern = f"predictions_*_v{version}.parquet" if split == "val" else f"predictions_*_v{version}_{split}.parquet"
     out = {}
-    for path in sorted(get_paths(params).models.glob(f"predictions_*_v{version}.parquet")):
-        df = pl.read_parquet(path).filter(pl.col("split") == "val").to_pandas()
+    for path in sorted(get_paths(params).models.glob(pattern)):
+        df = pl.read_parquet(path).filter(pl.col("split") == split).to_pandas()
         for name, d in df.groupby("model"):
             out[name] = d.sort_values(["cutoff_ts", "site_id"]).reset_index(drop=True)
     return out
+
+
+PRED_COLUMNS = ["site_id", "district", "cutoff_ts", "split", "y", "score", "model", "seed"]   # D's schema
+
+
+def check_same_rows(preds: dict[str, pd.DataFrame]) -> None:
+    """Every model must be scored on exactly the same validation site-days (same sites, days and labels),
+    or the paired comparison is meaningless. Raises with what differs, per model, against the baseline
+    (or the first model). Typical cause: a sequence model that drops each site's first days."""
+    if not preds:
+        raise ValueError("no predictions found: expected predictions_*_vN.parquet in the models folder")
+    ref_name = BASELINE if BASELINE in preds else next(iter(preds))
+    key = lambda d: d[["site_id", "cutoff_ts"]].astype(str).agg("|".join, axis=1)
+    ref = preds[ref_name]
+    ref_keys = set(key(ref))
+    problems = []
+    for name, d in preds.items():
+        missing = [c for c in ("site_id", "cutoff_ts", "y", "score") if c not in d]
+        if missing:
+            problems.append(f"{name}: missing columns {missing} (schema: {PRED_COLUMNS})")
+            continue
+        if d["score"].isna().any():
+            problems.append(f"{name}: {int(d['score'].isna().sum())} NaN scores")
+        k = set(key(d))
+        if k != ref_keys:
+            problems.append(f"{name}: {len(ref_keys - k):,} val site-days missing and {len(k - ref_keys):,} extra "
+                            f"vs {ref_name} ({len(ref_keys):,} rows)")
+        elif len(d) == len(ref) and not (d["y"].to_numpy() == ref["y"].to_numpy()).all():
+            problems.append(f"{name}: labels differ from {ref_name} on the same rows (wrong label version?)")
+    if problems:
+        raise ValueError("predictions are not comparable:\n  " + "\n  ".join(problems))
+
+
+def load_val_predictions(params: dict) -> dict[str, pd.DataFrame]:
+    return load_predictions(params, "val")
 
 
 def _slim(d: pd.DataFrame) -> pd.DataFrame:
@@ -124,26 +163,42 @@ def comparison_table(preds: dict[str, pd.DataFrame], budget: int, n_boot: int, s
 
 
 def main() -> None:
+    import argparse
+
     from outage.config import REPO_ROOT, load_params
 
+    ap = argparse.ArgumentParser(description="Comparison and cost tables for every model in D's schema.")
+    ap.add_argument("--split", choices=["val", "test"], default="val",
+                    help="test needs predictions_*_vN_test.parquet from `predict --final`")
+    split = ap.parse_args().split
     params = load_params()
     version = params["artifacts"]["features_version"]
-    table = comparison_table(load_val_predictions(params), params["decision"]["alert_budget_per_day"],
+    preds = load_predictions(params, split)
+    check_same_rows(preds)
+    table = comparison_table(preds, params["decision"]["alert_budget_per_day"],
                              params["evaluation"]["n_bootstrap"], params["seed"])
-    out = REPO_ROOT / "report" / "tables" / "models" / f"val_comparison_v{version}.csv"
-    out.parent.mkdir(parents=True, exist_ok=True)
+    tables = REPO_ROOT / "report" / "tables" / "models"
+    tables.mkdir(parents=True, exist_ok=True)
+    out = tables / f"{split}_comparison_v{version}.csv"
     table.to_csv(out, index=False)
-    print("Validation comparison. Selection-biased: each model's settings were chosen on these rows and the")
-    print("baseline was not tuned. It ranks the models; the final model-vs-persistence claim is made on test.")
+    if split == "val":
+        print("Validation comparison. Selection-biased: each model's settings were chosen on these rows and the")
+        print("baseline was not tuned. It ranks the models; the final model-vs-persistence claim is made on test.")
+    else:
+        print("TEST comparison (2023, scored once): the result the report's conclusions rest on.")
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         print(table.to_string(index=False))
-    split_sizes(params).round(4).to_csv(out.parent / f"split_sizes_v{version}.csv", index=False)
-    cost = cost_sensitivity(load_val_predictions(params), params["decision"]["alert_budget_per_day"],
+    cost = cost_sensitivity(preds, params["decision"]["alert_budget_per_day"],
                             params["decision"]["cost_ratio_sensitivity"], params["evaluation"]["n_bootstrap"],
                             params["seed"])
-    cost.to_csv(out.parent / f"cost_sensitivity_v{version}.csv", index=False)
-    print("\nCost per day (validation; c_FP = 1, lower is better):")
+    cost_name = f"cost_sensitivity_v{version}.csv" if split == "val" else f"cost_sensitivity_{split}_v{version}.csv"
+    cost.to_csv(tables / cost_name, index=False)
+    print(f"\nCost per day ({split}; c_FP = 1, lower is better):")
     print(cost.to_string(index=False))
+    if split == "test":
+        print(f"\nwrote {out.relative_to(REPO_ROOT)} and {cost_name}")
+        return
+    split_sizes(params).round(4).to_csv(tables / f"split_sizes_v{version}.csv", index=False)
     gap = train_val_gap(params)
     gap.to_csv(out.parent / f"train_val_gap_v{version}.csv", index=False)
     print("\nTrain vs validation PR-AUC:")

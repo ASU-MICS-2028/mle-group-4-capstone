@@ -123,10 +123,16 @@ python -m outage.models.train logreg      # also: rf, lgbm
 python -m outage.models.compare           # comparison, train/val gap, split sizes, cost sensitivity
 python -m outage.evaluation.diagnostics   # figures and error analysis
 python -m outage.models.learning_curve    # more vs less training data (section 5.8)
+# final run, once (section 5.9):
+python -m outage.models.predict --final   # scores 2023 with the saved models; refuses without --final
+python -m outage.models.compare --split test
 ```
 
+Any other model (the neural networks) enters the same tables by saving its predictions in the shared
+format; `compare` checks that every model was scored on exactly the same site-days before pairing them.
+
 Code: `src/outage/models/`, `src/outage/evaluation/`; tests: `tests/test_metrics.py`, `test_baselines.py`,
-`test_models.py` (104 tests, all passing).
+`test_models.py` (107 tests, all passing).
 
 ---
 
