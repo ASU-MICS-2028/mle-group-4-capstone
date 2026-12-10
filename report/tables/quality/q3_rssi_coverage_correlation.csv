@@ -1,0 +1,8 @@
+scope,spearman_rssi_vs_coverage,unit
+all sites,0.08536075113365581,site (medians over sampled days)
+year 2018,0.2024192565099039,site-day
+year 2019,0.07334220667533624,site-day
+year 2020,0.10183269628260354,site-day
+year 2021,-0.011982826203230261,site-day
+year 2022,0.03058928098983919,site-day
+year 2023,0.03856238139154863,site-day
