@@ -125,6 +125,16 @@ decision:
 evaluation:
   n_seeds: 5
   n_bootstrap: 1000
+  select_by: pr_auc              # validation metric used to pick hyperparameters
+
+# -----------------------------------------------------------------------------
+# Models (Member C). Grids are searched on the VALIDATION split only.
+# -----------------------------------------------------------------------------
+models:
+  logreg:
+    C_grid: [0.0001, 0.0003, 0.001, 0.01, 0.1, 1.0] # inverse regularisation strength (small C = simpler model)
+    class_weight_grid: [null, balanced]     # balanced = up-weight the rare positives
+    categorical: [f_month, f_weekday]       # one-hot encoded instead of treated as numbers
 
 # -----------------------------------------------------------------------------
 # Development / synthetic data
