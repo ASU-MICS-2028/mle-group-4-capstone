@@ -19,8 +19,11 @@ coverage_frac = 0 tells the label (step 7) that the outage state is unknown.
 """
 from __future__ import annotations
 
+import shutil
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date
+from pathlib import Path
 
 import polars as pl
 
@@ -28,7 +31,7 @@ from ..config import REPO_ROOT, Paths
 from ..io import write_artifact
 from ..schemas import HOURLY
 from .clean import clean_readings
-from .events import site_slots
+from .events import DAYS_PER_WORKER, _device_meta, site_slots
 from .ingest import ingested_day_files
 
 SLOTS_PER_HOUR_MIN = 60
@@ -84,16 +87,20 @@ def build_hourly(params: dict, paths: Paths, limit: int | None = None, save_evid
     """All ingested days -> interim/hourly/site_hourly.parquet (+ evidence on a full run)."""
     days = ingested_day_files(paths)
     days = days[:limit] if limit else days
-    meta = (pl.concat([pl.read_parquet(f) for f in sorted(paths.interim.glob("device_days_*.parquet"))])
-              .select(pl.col("date").dt.date().alias("day"), "device_id", "district"))
-    parts = []
-    for i, (day, _, f) in enumerate(days, 1):
-        m = meta.filter(pl.col("day") == date.fromisoformat(day)).drop("day")
-        parts.append(hourly_day(pl.read_parquet(f), m, params))
-        if i % 200 == 0:
-            print(f"  hourly: {i}/{len(days)} days", file=sys.stderr)
-    panel = (pl.concat(parts).with_columns(pl.col("site_id", "district").cast(pl.Categorical))
-               .sort("site_id", "hour").select(list(HOURLY)))
+    # Same memory-safe pattern as step 4: each day is written to tmp/ by a worker process that is replaced
+    # every DAYS_PER_WORKER days (Polars keeps freed memory on Windows), then the days are combined once.
+    tmp = paths.hourly_dir / "_days_tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    tasks = [(day, str(f), str(tmp), params) for day, _, f in days]
+    for start in range(0, len(tasks), DAYS_PER_WORKER):
+        with ProcessPoolExecutor(max_workers=1, initializer=_init_worker, initargs=(str(paths.interim),)) as ex:
+            list(ex.map(_hourly_task, tasks[start:start + DAYS_PER_WORKER]))
+        print(f"  hourly: {min(start + DAYS_PER_WORKER, len(tasks))}/{len(days)} days", file=sys.stderr)
+    panel = (pl.scan_parquet(tmp / "*.parquet")
+               .with_columns(pl.col("site_id", "district").cast(pl.Categorical))
+               .select(list(HOURLY)).collect().sort("site_id", "hour"))
+    shutil.rmtree(tmp, ignore_errors=True)
     out = paths.hourly_dir / "site_hourly.parquet"
     write_artifact(panel, out, params, schema=HOURLY, extra={"days": limit or "all", "unit": "site x hour"})
     summary = summarise_panel(panel)
@@ -103,6 +110,23 @@ def build_hourly(params: dict, paths: Paths, limit: int | None = None, save_evid
     if save_evidence and not limit and not paths.suffix:
         _save_evidence(panel, summary, paths)
     return panel
+
+
+_META: pl.DataFrame | None = None
+
+
+def _init_worker(interim: str) -> None:
+    global _META
+    _META = _device_meta(Path(interim))
+
+
+def _hourly_task(task: tuple) -> None:
+    """One day -> tmp/<day>.parquet (runs in a worker process)."""
+    day, f, tmp, params = task
+    m = _META.filter(pl.col("day") == date.fromisoformat(day)).drop("day")
+    (hourly_day(pl.read_parquet(f), m, params)
+     .with_columns(pl.col("site_id", "district").cast(pl.String))
+     .write_parquet(Path(tmp) / f"{day}.parquet"))
 
 
 def summarise_panel(panel: pl.DataFrame) -> pl.DataFrame:
