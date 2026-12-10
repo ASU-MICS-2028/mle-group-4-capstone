@@ -34,7 +34,8 @@ Metrics and diagnostics live in [`../evaluation/`](../evaluation/README.md).
 
 - [ ] Repo, shared Colab, seed utility, metrics skeleton (Sun)
 - [x] Persistence baselines `prev_day` and `recent` (`baselines.py`, tests: `tests/test_baselines.py`)
-- [ ] Temporal split check; logistic regression; PR-AUC and recall@budget on val (Mon 18:00)
+- [x] Logistic regression tuned on val (`python -m outage.models.train logreg`, tests: `tests/test_models.py`): val PR-AUC 0.129 vs persistence 0.125, no clear difference
+- [ ] Temporal split check; PR-AUC and recall@budget on val (Mon 18:00)
 - [ ] Random forest + LightGBM with simple search on val (Tue 14:00)
 - [ ] GRU with weighted loss, early stopping (Tue 20:00)
 - [ ] Decision tree (Gini) derivation; check A's logistic regression derivation (Tue 21:00)
