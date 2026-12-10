@@ -3,20 +3,22 @@
 Update at every **20:00 checkpoint**. One line per task; tick it when its handoff is delivered, not
 when the code "almost works". Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked (say why)
 
-_Last updated: 2026-12-09 by B_
+_Last updated: 2026-12-10 by B_
 
 ## Blockers and decisions needed
 
 | Date | Item | Who decides | Status |
 |---|---|---|---|
 | 2026-12-09 | Raw data layout on Drive inspected (G:/My Drive/nlinedata, one CSV per day) | B | ✅ |
-| 2026-12-09 | 2021-2023 data upload to Drive still in progress; split dates wait for it | B | 🟨 |
+| 2026-12-09 | 2021-2023 data upload to Drive still in progress; split dates wait for it | B | 🟨 ingest prompt ready; A's QC run (10 Dec) read a complete local 2018-2023 copy: check with A whether it can be ingested as `local_2021_2023` |
 | 2026-12-09 | Label definition D-006: **site** level, X = 60 min, 24 h from 06:00 (evidence/step04_events). A and C to confirm; 2018 handling decided in step 6 | A + B + C | 🟨 accepted by B |
 | 2026-12-09 | Briefing for A, C, D: docs/team_notes/2026-12-09_B_to_A_C_D.md (answers needed before step 7) | A, C, D | 🟨 sent |
 | | Alert budget for sites (~194 sites, ~15 positive/day): current 20/day is too generous | A | ⬜ |
 | | Fallback split dates if 2021-2023 does not arrive (D-007), and the cut-off date for waiting | A + C | ⬜ |
 | | Censored-outage rule for labels (step 7) | A + C | ⬜ |
 | | Instructor approval of proposal | A | ⬜ |
+| 2026-12-10 | Firmware-26 devices stop reporting during outages: 25 Achimota sites in 2019 (A, QC-09) → censored outages in train. Decide: flag, exclude, or limitation only | A + B + C | ⬜ |
+| 2026-12-10 | Branches `a/quality-checks`, `c/models-baselines`, `d/streamlit-app` reviewed by B: tests pass, no conflicts between them; ready to merge | owners | 🟨 |
 
 ## Key handoffs (where plans break)
 
@@ -24,7 +26,7 @@ _Last updated: 2026-12-09 by B_
 |---|---|---|---|
 | B → C | Hourly table + frozen label | Mon 7 Dec 21:00 | ✅ 9 Dec (site × hour panel, labels v1) |
 | B → C | `features_v1.parquet` + data dictionary | Tue 8 Dec 18:00 | ✅ 9 Dec (split provisional) |
-| C → D | Baseline predictions (fairness code testing) | Tue 8 Dec 18:00 | ⬜ |
+| C → D | Baseline predictions (fairness code testing) | Tue 8 Dec 18:00 | 🟨 persistence baselines coded (`c/models-baselines`); predictions file not yet on Drive |
 | C → D | Final model files + predictions | Wed 9 Dec 16:00 | ⬜ |
 | C → A | Figures + results table | Wed 9 Dec 18:00 | ⬜ |
 | B, C, D → A | Report sections for assembly | Thu 10 Dec 12:00 | ⬜ |
@@ -32,6 +34,7 @@ _Last updated: 2026-12-09 by B_
 
 ## A · Problem lead → [report/README.md](report/README.md)
 
+- 🟨 Data quality checks on dropped columns (firmware, SD card, signal) + QC log; finding: firmware 26 hides outages (`a/quality-checks`, 10 Dec, not merged)
 - ⬜ Instructor email + approval record
 - ⬜ Label meeting (with B, C) → `docs/label_definition.md`
 - ⬜ Problem statement + cost matrix + alert budget
@@ -52,11 +55,14 @@ _Last updated: 2026-12-09 by B_
 - ✅ Step 7 Labels frozen v1: 53,771 rows, 8.5 % positive (`labels` stage, 10 tests, evidence/step07_labels/)
 - ✅ Step 8 Features: 31 `f_*` columns, 6 leakage tests + truncation check on 200 real rows PASS (evidence/step08_features/)
 - ✅ Step 9 Splits (provisional, D-007) + `features_v1.parquet` on Drive + `docs/data_dictionary.md` (evidence/step09_splits/)
+- ✅ `features_v1.meta.json` restored on Drive (values unchanged) + `ics553/processed/README.md` (version history); `ics553/models/` created (10 Dec)
+- ✅ Windows setup fixes + README troubleshooting (`cab4d39`, 10 Dec)
+- 🟨 2021-2023 ingest: shareable prompt written; waiting for the data holder
 - ⬜ `data/README.md`, pinned `requirements.txt`, Datasheet, clean-machine test, README final, slide 2, v1.0 tag
 
 ## C · Modelling lead → [src/outage/models/README.md](src/outage/models/README.md)
 
-- ⬜ Repo + shared Colab + seed utility + metrics skeleton
+- 🟨 Metrics (PR-AUC, recall/precision@budget with fair tie-breaking, ECE), day-block bootstrap + paired diff, 2 persistence baselines, tests (`c/models-baselines`, 10 Dec, not merged). Val check by B: persistence PR-AUC 0.083 (`prev_day`) / 0.125 (`recent`) vs 0.075 base rate; recall@10 = 0.14 / 0.20
 - ⬜ Persistence + logistic regression on validation
 - ⬜ Random forest + LightGBM (tune on validation only)
 - ⬜ GRU (weighted loss, early stopping) · 3-5 seeds
@@ -69,7 +75,7 @@ _Last updated: 2026-12-09 by B_
 
 - ⬜ Report skeleton, AI-use log, slide template
 - ⬜ Fairness plan (groups, metrics, harms)
-- ⬜ Streamlit skeleton with dummy predictions
+- 🟨 Streamlit app: district/date risk view, explanation, limitations; runs on labelled demo data until `predictions_vN.parquet` appears in `ics553/models` (`d/streamlit-app`, 10 Dec, not merged)
 - ⬜ Fairness code on baseline predictions · Model Card draft · regulatory notes
 - ⬜ Proxy analysis
 - ⬜ Disaggregated results + one mitigation
