@@ -36,7 +36,7 @@ be sent to.
   2019-2020: outages there are clearly undercounted. **A sensitivity check shows this does not affect the
   model:** removing the 1,896 affected training rows (1.2 %) changes validation PR-AUC by +0.0002 (95 % CI
   [−0.0001, +0.0003]) and recall@10 by +0.0007 (CI [0.0000, +0.0015]), no more than removing the same number of
-  random Achimota rows (QC-12, `report/tables/quality/qc12_fw26_sensitivity.csv`).
+  random Achimota rows (QC-12, `report/tables/quality/qc12_fw26_sensitivity.csv`). We therefore keep these rows in training and report the issue as a known data-quality limitation.
 - **Days we cannot label are dropped.** A site-day is kept only if ≥ 80 % of it was observed. That keeps
   **47 % of site-days in 2019, 69 % in 2020 and 78-80 % in 2021-2023** [`evidence/step06_eda/2026-12-10_eda_summary.md`].
   Among dropped days whose label can still be known, the positive rate is only 1.8-3.4 %, against 8-10 % for
