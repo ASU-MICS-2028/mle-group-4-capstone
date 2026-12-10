@@ -132,9 +132,22 @@ evaluation:
 # -----------------------------------------------------------------------------
 models:
   logreg:
-    C_grid: [0.0001, 0.0003, 0.001, 0.01, 0.1, 1.0] # inverse regularisation strength (small C = simpler model)
-    class_weight_grid: [null, balanced]     # balanced = up-weight the rare positives
     categorical: [f_month, f_weekday]       # one-hot encoded instead of treated as numbers
+    grid:                                   # every combination is tried
+      C: [0.0001, 0.0003, 0.001, 0.01, 0.1, 1.0]   # inverse regularisation strength (small C = simpler model)
+      class_weight: [null, balanced]        # balanced = up-weight the rare positives
+  rf:                                       # random forest: many deep-ish trees on random row/feature samples
+    fixed: {n_estimators: 400}
+    grid:
+      max_depth: [6, 12, null]              # null = grow until leaves are pure / too small
+      min_samples_leaf: [20, 100]           # bigger = smoother, less overfitting
+      max_features: [sqrt, 0.5]             # features considered at each split
+  lgbm:                                     # gradient boosting: small trees added one by one, each fixing the last
+    fixed: {learning_rate: 0.03, subsample: 0.8, subsample_freq: 1, colsample_bytree: 0.8}
+    grid:
+      n_estimators: [200, 600]
+      num_leaves: [7, 15, 31]               # tree size
+      min_child_samples: [50, 200]          # rows needed per leaf (bigger = less overfitting)
 
 # -----------------------------------------------------------------------------
 # Development / synthetic data
