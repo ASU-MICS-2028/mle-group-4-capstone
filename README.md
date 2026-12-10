@@ -54,9 +54,10 @@ licence and citation. Pipeline outputs are shared through Drive too:
 
 ```
 My Drive/
-├── nlinedata/           # raw GridWatch CSVs, one per day in year folders (read only; B uses it)
+├── nlinedata/           # raw GridWatch CSVs 2018-2020, one per day in year folders (read only; B uses it)
 └── ics553/
-    ├── processed/       # features_vN.parquet + .meta.json  → C and D read this
+    ├── ingested_2021_2023/  # A's ingest of 2021-2023 (Parquet per day + device_days + manifest); B copies to data/interim
+    ├── processed/       # features_vN.parquet + .meta.json + README  → C and D read this (current: features_v2)
     └── models/          # model files + predictions_vN.parquet (C) → D reads this
 ```
 
@@ -131,14 +132,14 @@ os.environ["OUTAGE_MODELS"] = "/content/drive/MyDrive/ics553/models"
 | Step | Stage | Owner | Status |
 |---|---|---|---|
 | 1 | Setup: config, paths, I/O, CLI | B | ✅ |
-| 2 | Ingest raw GridWatch (2018-2020: 869 days, 146.5M readings) | B | ✅ |
+| 2 | Ingest raw GridWatch (2018-2023: 2,010 days, 909M readings; 2021-2023 ingested by A) | B (+A) | ✅ |
 | 3 | Clean readings (D-011) | B | ✅ |
-| 4 | Detect outage events (site level, D-006: 14,727 events) | B | ✅ |
-| 5 | Site × hour panel (2.23M rows) | B | ✅ |
+| 4 | Detect outage events (site level, D-006: 99,009 events, 445 sites) | B | ✅ |
+| 5 | Site × hour panel (13.1M rows, 21 districts) | B | ✅ |
 | 6 | EDA → label meeting (D-012) | B (+A, C) | ✅ |
-| 7 | Labels (frozen v1: 53,771 rows, 8.5 % positive) | B | ✅ |
+| 7 | Labels (definition v1: 416,273 site-days, 8.5 % positive) | B | ✅ |
 | 8 | Features + leakage tests (31 features, truncation test PASS) | B | ✅ |
-| 9 | Splits (provisional) + `features_v1` handoff | B → C, D | ✅ |
+| 9 | Splits final (train 2019-21 / val 2022 / test 2023) + `features_v2` handoff | B → C, D | ✅ |
 
 Legend: ⬜ not started · 🟨 in progress · ✅ done. Details in [PROGRESS.md](PROGRESS.md).
 
