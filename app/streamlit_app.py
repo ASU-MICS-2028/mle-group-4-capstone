@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import predictions as P  # noqa: E402
 
 # --------------------------------------------------------------------------- look & feel
-BAND_COLORS = {"High": "#B42318", "Elevated": "#B54708", "Typical": "#475467"}
+BAND_COLORS = {"High": "#B42318", "Elevated": "#B54708", "Normal": "#475467"}
 ACCENT, MUTED = "#0E7490", "#D0D5DD"
 _ST_VERSION = tuple(int(x) for x in st.__version__.split(".")[:2])
 FULL_WIDTH = {"width": "stretch"} if _ST_VERSION >= (1, 46) else {"use_container_width": True}
@@ -43,6 +43,9 @@ st.markdown(
 
 
 def badge(band: str) -> str:
+    if band == "Normal":  # nothing to act on: deliberately quiet
+        return ('<span class="badge" style="background:#F2F4F7;color:#475467;'
+                'border:1px solid #D0D5DD">Normal</span>')
     return f'<span class="badge" style="background:{BAND_COLORS[band]}">{band}</span>'
 
 
@@ -106,15 +109,16 @@ with st.sidebar:
         help="Reveal the observed outcome for the selected day. A planner would not know this at 06:00.",
     )
     st.divider()
-    st.caption(f"**Data:** {source.label}")
-    if source.meta.get("files"):
-        st.caption("Files: " + ", ".join(f"`{f}`" for f in source.meta["files"]))
-    if source.meta.get("git_commit"):
-        st.caption(f"Model code commit: `{source.meta['git_commit']}`")
-    if source.hidden_splits:
-        st.caption(f"Hidden: {', '.join(source.hidden_splits)} rows (scores on training data look "
-                   "better than real use).")
-    st.caption(f"Predictions cover {min_d:%d %b %Y} – {max_d:%d %b %Y}.")
+    st.caption(f"Dates available: {min_d:%d %b %Y} – {max_d:%d %b %Y}")
+    with st.expander("About the data"):
+        st.caption(f"**Source:** {source.label}")
+        if source.meta.get("files"):
+            st.caption("Files: " + ", ".join(f"`{f}`" for f in source.meta["files"]))
+        if source.meta.get("git_commit"):
+            st.caption(f"Model code commit: `{source.meta['git_commit']}`")
+        if source.hidden_splits:
+            st.caption(f"Not shown: {', '.join(source.hidden_splits)} period (the model learned from it, "
+                       "so its scores there look better than real use).")
 
 day = pd.Timestamp(day)
 m_preds = preds[preds["model"] == model]
@@ -137,7 +141,15 @@ if source.is_demo:
         "**Demo mode: synthetic data.** No model predictions file was found, so these numbers are "
         "generated for illustration only and say nothing about real outages.", icon="🧪",
     )
-elif source.is_baseline:
+else:
+    years = sorted({d.year for d in (preds["date"].min(), preds["date"].max())})
+    period = "–".join(str(y) for y in years)
+    st.info(
+        f"**Replay of {period}.** These are the model's forecasts for past days it never saw while "
+        "learning. They show how a planner would have used it; this is **not a live forecast** for today.",
+        icon="⏪",
+    )
+if source.is_baseline:
     st.info(
         "**Baseline predictions only.** These are real GridWatch outcomes scored by a simple rule "
         "(*an outage recently means an outage soon*). No trained model is connected yet, so the "
@@ -186,7 +198,7 @@ position = rank_today.index(district) + 1
 band_text = {
     "High": "an unusually risky day: among the top 10 % of all district-days",
     "Elevated": "a riskier-than-usual day: in the top 30 % of district-days",
-    "Typical": "a normal day for this district",
+    "Normal": "a normal day for this district",
 }[r["band"]]
 lines = [
     f"**{district}** is ranked **#{position} of {len(rank_today)}** districts for "
@@ -281,7 +293,7 @@ st.dataframe(
         "Crew alert": st.column_config.CheckboxColumn("Crew alert", help=f"In today's citywide top {BUDGET}"),
         "Priority": st.column_config.TextColumn(
             "Priority", help="Compared with all site-days for this model. On a quiet day a crew-alert "
-                             "site can still be Typical: it is among today's riskiest, not unusual overall."),
+                             "site can still be Normal: it is among today's riskiest, not unusual overall."),
         "Citywide rank": st.column_config.NumberColumn("Citywide rank", help="1 = riskiest site in Accra today"),
     },
 )
@@ -291,7 +303,7 @@ with st.container(border=True):
     st.markdown("#### ⚠️ Limitations: read before acting")
     st.markdown(
         f"""
-- **A risk estimate, not a guarantee.** Many outages will come on days marked *Typical*, and many *High* days pass without one.
+- **A risk estimate, not a guarantee.** Many outages will come on days marked *Normal*, and many *High* days pass without one.
 - **Old data.** The model learned from GridWatch sensors in {TRAIN_YEARS}. The grid, demand and load-shedding schedules may have changed since.
 - **Limited coverage.** {preds['district'].nunique()} districts and {preds['site_id'].nunique():,} sensor sites. A district's number reflects *its sensor sites*, not every customer. Districts with few sites ({SPARSE}) are very uncertain.
 - **Silent sensors are invisible.** A site that stops reporting gets no forecast; that can happen during long outages.
@@ -309,7 +321,7 @@ with st.expander("How this works"):
   (all devices at the site unpowered).
 - **Crew alerts:** the {BUDGET} highest-scoring sites across Accra each day; this is the list a crew could realistically visit.
 - **Risk level** compares today's district average with all district-days for this model:
-  top 10 % = *High*, next 20 % = *Elevated*, the rest = *Typical*.
+  top 10 % = *High*, next 20 % = *Elevated*, the rest = *Normal*.
 - Data: nLine GridWatch (CC BY-NC 4.0). No raw readings or personal data are shown in this app.
 """
     )

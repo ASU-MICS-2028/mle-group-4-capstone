@@ -15,6 +15,26 @@ streamlit run app/streamlit_app.py
 
 Then open <http://localhost:8501>. The theme lives in `.streamlit/config.toml` (repo root).
 
+## Hosting (Streamlit Community Cloud)
+
+The repo is public and must not contain data (CC BY-NC), so the hosted app downloads its predictions
+from a link kept in the app's **secrets**, not in the code.
+
+1. Build the one file the app needs (held-out rows only, under 1 MB):
+   `python app/export_for_hosting.py app_predictions_v2.parquet`
+2. Upload it to Google Drive → Share → **Anyone with the link** (viewer). Copy the file ID from the link
+   (`https://drive.google.com/file/d/<FILE_ID>/view`).
+3. On <https://share.streamlit.io>, sign in with GitHub → **Create app** → repo `ASU-MICS-2028/mle-group-4-capstone`,
+   branch `main`, main file `app/streamlit_app.py`; *Advanced settings* → Python **3.12** and secrets:
+
+   ```toml
+   OUTAGE_PREDICTIONS_URL = "https://drive.google.com/uc?export=download&id=<FILE_ID>"
+   ```
+4. Deploy. If the link is wrong or not shared, the app shows an error instead of data.
+
+Anyone with the link can download the file: it holds site IDs, districts, dates, observed outcomes and
+model scores (no personal data). Agree this as a team before sharing it.
+
 ## Inputs
 
 - **Real data:** `OUTAGE_PREDICTIONS=/path/to/file.parquet` if set (one file); otherwise **every file of the newest
@@ -34,7 +54,7 @@ Then open <http://localhost:8501>. The theme lives in `.streamlit/config.toml` (
 | Section | Content |
 |---|---|
 | Sidebar | District, date, model, "Show what actually happened" (hindsight) toggle, data source |
-| KPI row | District risk level (High / Elevated / Typical, percentile-based), average site risk vs 30-day average, crew alerts in district (of the daily citywide budget, `decision.alert_budget_per_day`), sites reporting |
+| KPI row | District risk level (High / Elevated / Normal, percentile-based), average site risk vs 30-day average, crew alerts in district (of the daily citywide budget, `decision.alert_budget_per_day`), sites reporting |
 | What this means | Generated plain-language summary: district rank, which sites to visit first, coverage warning |
 | Charts | 60-day trend (predicted vs observed), all districts on the selected day |
 | Site table | Sites ranked by risk, crew-alert flag, citywide rank (+ observed outcome in hindsight mode) |
