@@ -14,7 +14,7 @@ Figures go to `report/figures/models/` so A can use them directly.
 
 - [x] Metrics: PR-AUC, recall/precision at budget, F1, ECE, `summary()` (tests: `tests/test_metrics.py`)
 - [x] Day-level bootstrap CI + paired bootstrap for model differences
-- [ ] PR curves, calibration (temperature scaling if needed), confusion matrix at chosen threshold
+- [x] Diagnostics on val (`python -m outage.evaluation.diagnostics`): PR curves, recall vs alerts/day, calibration (ECE 0.008-0.014, no rescaling needed), recall by district and month, permutation importance → `report/figures/models/`, `report/tables/models/`
 - [ ] Bootstrap CIs; error analysis (when does the model fail?); SHAP or permutation importance for LightGBM (Wed 20:00)
 
 ## Definition of done

@@ -106,3 +106,28 @@ def test_bootstrap_counts_a_repeated_day_as_two_days():
                 (D2, 1, 0.9), (D2, 1, 0.8), (D2, 0, 0.1), (D2, 0, 0.0)])
     point, lo, hi = bootstrap_ci(df, lambda d: recall_at_budget(d, 1), n=50)
     assert point == lo == hi == 0.5
+
+
+def test_alert_probability_matches_recall_at_budget():
+    df = _random_preds(n_days=30, n_sites=12, seed=3)
+    df["score"] = (df["score"] * 4).round() / 4                  # coarse scores -> many ties
+    from outage.evaluation.metrics import alert_probability
+    p = alert_probability(df, 3)
+    assert ((p >= 0) & (p <= 1)).all()
+    assert p.reshape(30, 12).sum(axis=1) == pytest.approx([3.0] * 30)   # exactly k alerts per day
+    assert (p * df["y"]).sum() / df["y"].sum() == pytest.approx(recall_at_budget(df, 3))
+
+
+def test_diagnostics_write_figures_and_group_recall_is_consistent(tmp_path):
+    from outage.evaluation.diagnostics import error_by_group, make_diagnostic_figures
+    df = _random_preds(n_days=40, n_sites=10, seed=5)
+    df["site_id"] = np.tile([f"s{i}" for i in range(10)], 40)
+    df["district"] = np.where(df["site_id"].isin(["s0", "s1", "s2"]), "A", "B")
+    preds = {"logreg": df, "persistence_recent": df.assign(score=df["score"].round(1))}
+    paths = make_diagnostic_figures(preds, tmp_path / "fig", tmp_path / "tab", budget=3)
+    assert len(paths) == 4 and all(p.exists() for p in paths)
+    t = error_by_group(preds, 3, "district")
+    lr = t[t["model"] == "logreg"]
+    overall = (lr["recall_at_budget"] * lr["outages"]).sum() / lr["outages"].sum()   # groups add back up
+    assert overall == pytest.approx(recall_at_budget(df, 3))
+    assert lr["alerts"].sum() == pytest.approx(3 * 40)
