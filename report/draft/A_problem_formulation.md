@@ -2,8 +2,8 @@
 
 **Owner:** A · **Reviewer:** C · **Status:** draft 1, 2026-12-10 · Report section 3 (LO1, rubric A)
 
-> Numbers marked **[v1]** come from `features_v1` (2019-2020, provisional split) and must be refreshed from
-> features v2 (2019-2023, original split, D-007) before submission. Citations marked **[verify]** come from
+> Class-balance and per-day numbers come from **features v2** (2019-2023, original split, D-007;
+> `ics553/processed/features_v2.meta.json`, built 2026-12-10). Model results are still to come from C. Citations marked **[verify]** come from
 > abstracts or search snippets and must be checked against the original paper (see
 > `knowledge/literature/related_work.md`).
 
@@ -13,7 +13,9 @@ The decision-maker is a **maintenance planner at the Electricity Company of Ghan
 part of Accra's low-voltage distribution network. Every morning the planner decides **which local
 transformer areas to inspect, or where to pre-position repair crews, for the next 24 hours**. Crews are
 limited, so this is a ranking decision under a fixed budget: we assume the planner can act on **10 sites per
-day** (D-013). The app also groups the 10 alerted sites by ECG district, as a summary for planners who
+day** (D-013). In the validation and test years (2022-2023) about **350 sites** have a usable label on a
+typical day and a median of **20** of them have an outage, so 10 alerts cover about 3 % of sites and at most
+half of a typical day's outages: the list must be selective. The app also groups the 10 alerted sites by ECG district, as a summary for planners who
 allocate crews by district; the decision and every metric stay at site level. We do not frame the decision
 at feeder level: the public data carry no feeder or transformer identifiers, so a feeder cannot be
 predicted or evaluated.
@@ -45,7 +47,8 @@ For each site and day, at prediction time **t = 06:00** (Accra time):
 
 - **06:00** is before crews are dispatched; outage starts peak later, at 09-11 h and 18-20 h.
 - **60 minutes** separates outages that matter to customers and crews from brief flickers, and gives a
-  stable positive rate (9.8 % in 2019, 7.9 % in 2020 [v1]).
+  stable positive rate (8-10 % every year: 9.9 % in 2019, 7.9 % in 2020, 9.6 % in 2021, 7.9 % in 2022,
+  8.0 % in 2023).
 - Site-days with **less than 80 % of the window observed** are dropped, because we cannot tell whether an
   outage happened. A shorter outage that runs into a data gap makes the day unknown (dropped); an outage
   already ≥ 60 min when the data stop counts as positive.
@@ -62,7 +65,8 @@ they are trained on.
 
 - **Split (D-007):** train ≤ 2021, validate 2022, test 2023, with a 24 h gap between splits. Sites appear
   in every split, so we also report results grouped by site (`site_fold`).
-- **Class balance:** about 8.5 % positive [v1], so accuracy is uninformative. We report **PR-AUC**,
+- **Class balance:** 8.5 % positive (414,865 labelled site-days; train 9.2 %, validation 7.9 %, test 8.0 %),
+  so accuracy is uninformative. We report **PR-AUC**,
   **recall and precision at the alert budget (10 per day)**, and **calibration error**, with day-block
   bootstrap confidence intervals.
 - **Baseline to beat:** *persistence*, which ranks sites by their recent outages. A model is only useful
@@ -116,7 +120,8 @@ do (§ Limitations).
 
 ## Open items for this section
 
-- [ ] Refresh every [v1] number from features v2 (B) and the final results (C).
+- [x] Class balance and per-day numbers refreshed from features v2 (2026-12-10).
+- [ ] Add the final model results (C).
 - [ ] Verify the three [verify] citations from the original papers.
 - [ ] C: produce `cost_sensitivity_v2.csv` and confirm D-007.
 - [x] Cross-check wording with the README decision box (README updated to "site", 10/day, original split).
