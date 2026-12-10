@@ -1,27 +1,121 @@
-"""PR-AUC, recall at alert budget, F1 at threshold, calibration error.
+"""PR-AUC, recall/precision at alert budget, F1 at threshold, calibration error.
+
+Every metric in the report is a function here (D's fairness code calls the same ones per group).
+Frame-based metrics accept a pandas or polars DataFrame with the predictions-file columns
+(`cutoff_ts`, `y`, `score`; see models/README.md).
 """
 from __future__ import annotations
 
+import numpy as np
+import pandas as pd
+from sklearn.metrics import average_precision_score
+
+
+def _np(x) -> np.ndarray:
+    return x.to_numpy() if hasattr(x, "to_numpy") else np.asarray(x)
+
+
+def _pandas(df) -> pd.DataFrame:
+    return df.to_pandas() if hasattr(df, "to_pandas") and not isinstance(df, pd.DataFrame) else df
+
 
 def pr_auc(y_true, scores) -> float:
-    """Area under the precision-recall curve.
+    """Area under the precision-recall curve (average precision). NaN if there are no positives.
 
-    TODO(C).
+    The no-skill value is the positive rate (~0.08 here), not 0.5: always report it next to PR-AUC.
     """
-    raise NotImplementedError
+    y, s = _np(y_true).astype(int), _np(scores).astype(float)
+    if y.sum() == 0:
+        return float("nan")
+    return float(average_precision_score(y, s))
 
 
-def recall_at_budget(df, alerts_per_day: int) -> float:
-    """Recall when only the top-k scores per day are alerted.
+def _budget_counts(df, alerts_per_day: int, day_col: str, y_col: str, score_col: str) -> tuple[float, float, int]:
+    """Return (expected true positives alerted, alerts sent, total positives) over all days.
 
-    TODO(C).
+    Each day the top-k scores are alerted. When sites tie at the k-th score (common for binary baselines
+    such as persistence), the free slots are shared at random among the tied sites, so a tied site is
+    alerted with probability free_slots / n_tied. Using that expected value instead of an arbitrary
+    tie-break makes the metric deterministic and fair to coarse scores.
     """
-    raise NotImplementedError
+    if alerts_per_day < 1:
+        raise ValueError("alerts_per_day must be >= 1")
+    d = _pandas(df)[[day_col, y_col, score_col]]
+    tp = alerts = 0.0
+    for _, g in d.groupby(day_col, sort=False):
+        s, y = g[score_col].to_numpy(float), g[y_col].to_numpy(int)
+        if len(s) <= alerts_per_day:          # budget covers every site that day
+            tp += y.sum()
+            alerts += len(s)
+            continue
+        kth = np.sort(s)[::-1][alerts_per_day - 1]
+        above, tied = s > kth, s == kth
+        free = alerts_per_day - above.sum()
+        tp += y[above].sum() + y[tied].sum() * free / tied.sum()
+        alerts += alerts_per_day
+    return tp, alerts, int(d[y_col].sum())
+
+
+def recall_at_budget(df, alerts_per_day: int, day_col: str = "cutoff_ts", y_col: str = "y",
+                     score_col: str = "score") -> float:
+    """Recall when only the top-k scores per day are alerted: share of all positives that were alerted.
+
+    NaN if there are no positives. k = params.yaml -> decision.alert_budget_per_day.
+    """
+    tp, _, pos = _budget_counts(df, alerts_per_day, day_col, y_col, score_col)
+    return float("nan") if pos == 0 else tp / pos
+
+
+def precision_at_budget(df, alerts_per_day: int, day_col: str = "cutoff_ts", y_col: str = "y",
+                        score_col: str = "score") -> float:
+    """Share of the alerts sent (top-k per day) that were real outages."""
+    tp, alerts, _ = _budget_counts(df, alerts_per_day, day_col, y_col, score_col)
+    return float("nan") if alerts == 0 else tp / alerts
+
+
+def confusion_at_threshold(y_true, scores, threshold: float) -> dict:
+    """Counts tp, fp, fn, tn when score >= threshold is an alert."""
+    y, pred = _np(y_true).astype(int), _np(scores).astype(float) >= threshold
+    return {"tp": int((pred & (y == 1)).sum()), "fp": int((pred & (y == 0)).sum()),
+            "fn": int((~pred & (y == 1)).sum()), "tn": int((~pred & (y == 0)).sum())}
+
+
+def f1_at_threshold(y_true, scores, threshold: float) -> float:
+    """F1 when score >= threshold is an alert. 0 if there are no true positives."""
+    c = confusion_at_threshold(y_true, scores, threshold)
+    denom = 2 * c["tp"] + c["fp"] + c["fn"]
+    return 0.0 if denom == 0 else 2 * c["tp"] / denom
 
 
 def expected_calibration_error(y_true, probs, n_bins: int = 10) -> float:
-    """Calibration error.
+    """ECE: |mean predicted prob - observed positive rate| per equal-width bin, weighted by bin size.
 
-    TODO(C).
+    Only meaningful for scores that are probabilities (not for persistence or raw ranks).
     """
-    raise NotImplementedError
+    y, p = _np(y_true).astype(float), _np(probs).astype(float)
+    if len(y) == 0:
+        return float("nan")
+    if (p < 0).any() or (p > 1).any():
+        raise ValueError("probs must be in [0, 1]")
+    bins = np.minimum((p * n_bins).astype(int), n_bins - 1)   # p == 1.0 goes to the last bin
+    ece = 0.0
+    for b in np.unique(bins):
+        m = bins == b
+        ece += m.sum() / len(y) * abs(p[m].mean() - y[m].mean())
+    return float(ece)
+
+
+def summary(df, alerts_per_day: int, threshold: float | None = None, day_col: str = "cutoff_ts",
+            y_col: str = "y", score_col: str = "score") -> dict:
+    """All headline metrics for one predictions frame (one model, one split). Used for the results table."""
+    d = _pandas(df)
+    y, s = d[y_col], d[score_col]
+    out = {"n": len(d), "positives": int(y.sum()), "pos_rate": float(y.mean()) if len(d) else float("nan"),
+           "pr_auc": pr_auc(y, s),
+           "recall_at_budget": recall_at_budget(d, alerts_per_day, day_col, y_col, score_col),
+           "precision_at_budget": precision_at_budget(d, alerts_per_day, day_col, y_col, score_col)}
+    if threshold is not None:
+        out["f1"] = f1_at_threshold(y, s, threshold)
+    if len(d) and s.between(0, 1).all():
+        out["ece"] = expected_calibration_error(y, s)
+    return out
