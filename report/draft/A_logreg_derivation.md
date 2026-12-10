@@ -104,7 +104,7 @@ comparable scale. C's grid runs from $C = 10^{-4}$ to $1$.
 
 ## 7. Class weights (`class_weight = "balanced"`)
 
-About 8.5 % of site-days are positive [v1]. Unweighted, the loss is dominated by negatives. A weighted loss
+About 8.5 % of site-days are positive (features v2). Unweighted, the loss is dominated by negatives. A weighted loss
 multiplies each term by a class weight:
 
 $$\ell_{\text{w}} = -\sum_{i} \omega_{y_i}\Big[\,y_i \log p_i + (1-y_i)\log(1-p_i)\,\Big],
@@ -112,8 +112,8 @@ $$\ell_{\text{w}} = -\sum_{i} \omega_{y_i}\Big[\,y_i \log p_i + (1-y_i)\log(1-p_
 
 where $n_1, n_0$ count positives and negatives in training. With positive share $\pi = n_1/n$, the ratio is
 
-$$\frac{\omega_1}{\omega_0} = \frac{n_0}{n_1} = \frac{1-\pi}{\pi} \approx \frac{0.907}{0.093} \approx 9.8
-\quad\text{(train split, v1)}.$$
+$$\frac{\omega_1}{\omega_0} = \frac{n_0}{n_1} = \frac{1-\pi}{\pi} = \frac{146{,}862}{14{,}951} \approx 9.8
+\quad\text{(train split 2019-2021, features v2: } \pi = 9.2\,\%\text{)}.$$
 
 The gradient becomes $\mathbf{X}^\top \boldsymbol{\Omega}(\mathbf{p}-\mathbf{y})$ with
 $\boldsymbol{\Omega} = \operatorname{diag}(\omega_{y_i})$: each missed outage pulls about 10 times harder.
@@ -155,5 +155,5 @@ Two consequences for this project:
 ## Open items
 
 - [ ] C: check every step against the implementation (penalty, solver, intercept, class-weight formula).
-- [ ] Refresh the [v1] class balance (8.5 %, 9.3 % train) from features v2.
+- [x] Class balance refreshed from features v2 (8.5 % overall, 9.2 % train; ratio 9.8).
 - [ ] Cite one textbook source for the derivation: ISLR (James et al., §4.3) or HOMLP (Géron, ch. 4).
