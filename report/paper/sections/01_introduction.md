@@ -38,6 +38,8 @@ Our contributions are:
    reporting gaps that cluster at outages, and uneven coverage by district, each measured and, where it
    could matter, tested for its effect on results (Sections IV and VIII);
 4. an honest comparison against a persistence baseline, using recall within the daily budget, PR-AUC and
-   calibration with day-level bootstrap intervals (Sections V and VI). **TODO: headline 2023 test result;**
+   calibration with day-level bootstrap intervals (Sections V and VI). On the 2023 test year, random forest,
+   gradient-boosted trees and logistic regression all beat persistence: about 3 in 10 of their daily alerts hit
+   an outage, against 2.8 for persistence, and they cost less at every cost ratio we tested;
 5. an ethical and fairness review and a planner-facing app that presents the daily list with its
    limitations (Section VII).
