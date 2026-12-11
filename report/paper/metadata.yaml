@@ -42,6 +42,7 @@ csl: ieee.csl
 bibliography: references.bib
 header-includes:
   - \usepackage{amsmath,amssymb,array}
+  - \graphicspath{{../../figures/}}   # figures live in report/figures; tectonic runs from build/
 include-before:
   - \begin{IEEEkeywords} Electricity reliability, outage forecasting, temporal validation, imbalanced classification, decision support, Ghana \end{IEEEkeywords}
 ---
