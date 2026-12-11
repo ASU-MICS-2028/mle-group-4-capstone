@@ -41,17 +41,26 @@ def load_predictions(params: dict, split: str = "val") -> dict[str, pd.DataFrame
 PRED_COLUMNS = ["site_id", "district", "cutoff_ts", "split", "y", "score", "model", "seed"]   # D's schema
 
 
-def check_same_rows(preds: dict[str, pd.DataFrame]) -> None:
+def check_same_rows(preds: dict[str, pd.DataFrame], expected_rows: int | None = None) -> None:
     """Every model must be scored on exactly the same validation site-days (same sites, days and labels),
     or the paired comparison is meaningless. Raises with what differs, per model, against the baseline
-    (or the first model). Typical cause: a sequence model that drops each site's first days."""
+    (or the first model). Typical cause: a sequence model that drops each site's first days.
+
+    expected_rows: rows of this split in features_vN (from its .meta.json). Models are compared with the
+    reference model, so this also checks the reference itself covers the whole split; otherwise rows that
+    every model missed would go unnoticed (e.g. baseline file missing, stale, or filtering rows)."""
     if not preds:
         raise ValueError("no predictions found: expected predictions_*_vN.parquet in the models folder")
+    if BASELINE not in preds:
+        print(f"warning: {BASELINE} not found; comparing every model with {next(iter(preds))!r} instead")
     ref_name = BASELINE if BASELINE in preds else next(iter(preds))
     key = lambda d: d[["site_id", "cutoff_ts"]].astype(str).agg("|".join, axis=1)
     ref = preds[ref_name]
     ref_keys = set(key(ref))
     problems = []
+    if expected_rows is not None and len(ref_keys) != expected_rows:
+        problems.append(f"{ref_name}: {len(ref_keys):,} site-days but features has {expected_rows:,} in this "
+                        "split (reference model missing rows, or from another build?)")
     for name, d in preds.items():
         missing = [c for c in ("site_id", "cutoff_ts", "y", "score") if c not in d]
         if missing:
@@ -184,7 +193,8 @@ def main() -> None:
     params = load_params()
     version = params["artifacts"]["features_version"]
     preds = load_predictions(params, split)
-    check_same_rows(preds)
+    sizes = split_sizes(params).set_index("split")["rows"]
+    check_same_rows(preds, expected_rows=int(sizes[split]))
     table = comparison_table(preds, params["decision"]["alert_budget_per_day"],
                              params["evaluation"]["n_bootstrap"], params["seed"])
     tables = REPO_ROOT / "report" / "tables" / "models"
