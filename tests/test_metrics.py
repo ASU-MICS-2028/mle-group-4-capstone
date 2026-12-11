@@ -143,3 +143,38 @@ def test_gini_and_split_gain_by_hand():
     # a useless question (same share on both sides) has zero gain
     df2 = pd.DataFrame({"x": [1, 1, 1, 1, 0, 0, 0, 0], "y": [1, 0, 0, 0, 1, 0, 0, 0]})
     assert gini_split_table(df2, [("x", 0)]).iloc[0]["gain"] == pytest.approx(0)
+
+
+def test_daily_cost_at_budget_by_hand():
+    from outage.evaluation.metrics import daily_cost_at_budget
+    # day 1: 3 sites, 2 outages, k = 1 alerts the top site (an outage): missed 1 -> cost 10*1 + 1*0 = 10
+    # day 2: 3 sites, 1 outage, k = 1 alerts a non-outage: missed 1, wasted 1 -> 10 + 1 = 11
+    df = preds([(D1, 1, 0.9), (D1, 1, 0.5), (D1, 0, 0.1),
+                (D2, 0, 0.9), (D2, 1, 0.2), (D2, 0, 0.1)])
+    assert daily_cost_at_budget(df, 1, cost_fn=10, cost_fp=1) == pytest.approx((10 + 11) / 2)
+    # k covers every site: nothing missed, 1 + 2 wasted visits
+    assert daily_cost_at_budget(df, 5, cost_fn=10, cost_fp=1) == pytest.approx((1 + 2) / 2)
+
+
+def test_nan_scores_rejected_and_paired_rows_checked():
+    from outage.evaluation.bootstrap import paired_bootstrap_diff
+    df = preds([(D1, 1, 0.9), (D1, 0, float("nan")), (D2, 0, 0.1), (D2, 1, 0.2)])
+    with pytest.raises(ValueError):
+        recall_at_budget(df, 1)
+    a = preds([(D1, 1, 0.9), (D1, 0, 0.1), (D2, 0, 0.1), (D2, 1, 0.2)])
+    b = a.assign(y=[0, 1, 0, 1])                             # same days, different labels
+    with pytest.raises(ValueError):
+        paired_bootstrap_diff(a, b, lambda d: recall_at_budget(d, 1), n=5)
+
+
+def test_summary_skips_ece_for_rules():
+    from outage.evaluation.metrics import summary
+    df = preds([(D1, 1, 1.0), (D1, 0, 0.0), (D2, 0, 1.0), (D2, 1, 0.0)])
+    assert "ece" not in summary(df, 1, is_prob=False) and "ece" in summary(df, 1)
+
+
+def test_alert_probability_rejects_nan():
+    from outage.evaluation.metrics import alert_probability
+    df = preds([(D1, 1, float("nan")), (D1, 0, 0.5), (D2, 0, 0.1), (D2, 1, 0.2)])
+    with pytest.raises(ValueError, match="NaN"):
+        alert_probability(df, 1)

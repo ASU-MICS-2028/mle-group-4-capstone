@@ -41,6 +41,8 @@ def _budget_counts(df, alerts_per_day: int, day_col: str, y_col: str, score_col:
     if alerts_per_day < 1:
         raise ValueError("alerts_per_day must be >= 1")
     d = _pandas(df)[[day_col, y_col, score_col]]
+    if d[score_col].isna().any():
+        raise ValueError(f"{int(d[score_col].isna().sum())} NaN scores: a missing score cannot be ranked")
     tp = alerts = 0.0
     for _, g in d.groupby(day_col, sort=False):
         s, y = g[score_col].to_numpy(float), g[y_col].to_numpy(int)
@@ -64,9 +66,12 @@ def alert_probability(df, alerts_per_day: int, day_col: str = "cutoff_ts", score
     if alerts_per_day < 1:
         raise ValueError("alerts_per_day must be >= 1")
     d = _pandas(df).reset_index(drop=True)
+    scores = d[score_col].to_numpy(float)          # once, not per day (the cost bootstrap calls this a lot)
+    if np.isnan(scores).any():
+        raise ValueError(f"{int(np.isnan(scores).sum())} NaN scores: a missing score cannot be ranked")
     p = np.zeros(len(d))
     for _, ix in d.groupby(day_col, sort=False).indices.items():
-        s = d[score_col].to_numpy(float)[ix]
+        s = scores[ix]
         if len(s) <= alerts_per_day:
             p[ix] = 1.0
             continue
@@ -91,6 +96,22 @@ def precision_at_budget(df, alerts_per_day: int, day_col: str = "cutoff_ts", y_c
     """Share of the alerts sent (top-k per day) that were real outages."""
     tp, alerts, _ = _budget_counts(df, alerts_per_day, day_col, y_col, score_col)
     return float("nan") if alerts == 0 else tp / alerts
+
+
+def daily_cost_at_budget(df, alerts_per_day: int, cost_fn: float, cost_fp: float,
+                         day_col: str = "cutoff_ts", y_col: str = "y", score_col: str = "score") -> float:
+    """Mean cost per day when the top-k sites are alerted each day (A's cost matrix, report 3.5).
+
+    For a day with P outage sites, A alerts and TP outages among the alerts:
+    cost = c_FN * (P - TP) + c_FP * (A - TP). A = min(k, sites that day). Ties at the k-th score count in
+    expectation (same rule as recall_at_budget).
+    """
+    d = _pandas(df)[[day_col, y_col, score_col]].reset_index(drop=True)
+    p = alert_probability(d, alerts_per_day, day_col, score_col)
+    y = d[y_col].to_numpy(float)
+    per_day = pd.DataFrame({"day": d[day_col], "tp": p * y, "alerts": p, "pos": y}).groupby("day").sum()
+    cost = cost_fn * (per_day["pos"] - per_day["tp"]) + cost_fp * (per_day["alerts"] - per_day["tp"])
+    return float(cost.mean())
 
 
 def confusion_at_threshold(y_true, scores, threshold: float) -> dict:
@@ -126,7 +147,7 @@ def expected_calibration_error(y_true, probs, n_bins: int = 10) -> float:
 
 
 def summary(df, alerts_per_day: int, threshold: float | None = None, day_col: str = "cutoff_ts",
-            y_col: str = "y", score_col: str = "score") -> dict:
+            y_col: str = "y", score_col: str = "score", is_prob: bool = True) -> dict:
     """All headline metrics for one predictions frame (one model, one split). Used for the results table."""
     d = _pandas(df)
     y, s = d[y_col], d[score_col]
@@ -136,6 +157,7 @@ def summary(df, alerts_per_day: int, threshold: float | None = None, day_col: st
            "precision_at_budget": precision_at_budget(d, alerts_per_day, day_col, y_col, score_col)}
     if threshold is not None:
         out["f1"] = f1_at_threshold(y, s, threshold)
-    if len(d) and s.between(0, 1).all():
+    # ECE only for scores meant as probabilities: a 0/1 rule (persistence) also lies in [0, 1]
+    if is_prob and len(d) and s.between(0, 1).all():
         out["ece"] = expected_calibration_error(y, s)
     return out

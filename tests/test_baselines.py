@@ -49,3 +49,29 @@ def test_recent_handles_missing_history():
     f.loc[3, "f_out_min_168h"] = float("nan")       # 5 such rows in features_v1
     s = persistence_scores(f, "recent")
     assert not pd.isna(s).any() and s[3] == 0.0
+
+
+def test_check_same_rows_flags_missing_site_days():
+    import pandas as pd
+    import pytest
+
+    from outage.models.compare import check_same_rows
+    days = pd.to_datetime(["2022-01-02", "2022-01-02", "2022-01-03", "2022-01-03"])
+    base = pd.DataFrame({"site_id": [1, 2, 1, 2], "cutoff_ts": days, "y": [0, 1, 1, 0], "score": [.1, .2, .3, .4]})
+    check_same_rows({"persistence_recent": base, "m": base.copy()})          # identical rows: fine
+    with pytest.raises(ValueError, match="1 val site-days missing"):
+        check_same_rows({"persistence_recent": base, "gru": base.iloc[1:]})   # dropped a first day
+    with pytest.raises(ValueError, match="labels differ"):
+        check_same_rows({"persistence_recent": base, "m": base.assign(y=[1, 1, 1, 0])})
+
+
+def test_check_same_rows_flags_duplicate_seeds():
+    import pandas as pd
+    import pytest
+
+    from outage.models.compare import check_same_rows
+    days = pd.to_datetime(["2022-01-02", "2022-01-02"])
+    base = pd.DataFrame({"site_id": [1, 2], "cutoff_ts": days, "y": [0, 1], "score": [.1, .2]})
+    three_seeds = pd.concat([base] * 3, ignore_index=True)
+    with pytest.raises(ValueError, match="duplicated site-days"):
+        check_same_rows({"persistence_recent": base, "gru": three_seeds})

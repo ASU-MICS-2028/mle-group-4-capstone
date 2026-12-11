@@ -3,7 +3,7 @@
 Update at every **20:00 checkpoint**. One line per task; tick it when its handoff is delivered, not
 when the code "almost works". Legend: ⬜ not started · 🟨 in progress · ✅ done · ⛔ blocked (say why)
 
-_Last updated: 2026-12-10 20:00 by B_
+_Last updated: 2026-12-10 23:30 by C (C rows and C handoffs only)_
 
 ## Blockers and decisions needed
 
@@ -19,7 +19,7 @@ _Last updated: 2026-12-10 20:00 by B_
 | | Instructor approval of proposal | A | ⬜ |
 | 2026-12-10 | Firmware-26 devices stop reporting during outages: 25 Achimota sites in 2019 (A, QC-09) → censored outages in train. Decide: flag, exclude, or limitation only | A + B + C | ⬜ |
 | 2026-12-10 | Branches `a/quality-checks`, `c/models-baselines`, `d/streamlit-app` reviewed by B | B | ✅ merged into `main` (`54a79cf`) |
-| 2026-12-10 | All models must be retrained and re-tuned on `features_v2` (v1 results not comparable); 2023 test split untouched so far | C | ⬜ |
+| 2026-12-10 | All models must be retrained and re-tuned on `features_v2` (v1 results not comparable); 2023 test split untouched so far | C | ✅ classical models + baselines retrained on v2 (PR #12); test 2023 still untouched. DL notebooks still on v1 |
 | 2026-12-10 | Six districts tiny in training (Swedru 13 rows … Dodowa 613); coverage rule drops 74 % of Swedru site-days | D | ⬜ group or flag in fairness results |
 
 ## Key handoffs (where plans break)
@@ -29,10 +29,10 @@ _Last updated: 2026-12-10 20:00 by B_
 | B → C | Hourly table + frozen label | Mon 7 Dec 21:00 | ✅ 9 Dec (site × hour panel, labels v1) |
 | B → C | `features_v1.parquet` + data dictionary | Tue 8 Dec 18:00 | ✅ 9 Dec (split provisional) |
 | B → C, D | `features_v2.parquet` (2019-2023, final splits) + data dictionary | Thu 10 Dec | ✅ 10 Dec (414,865 rows; truncation test PASS) |
-| C → D | Baseline predictions (fairness code testing) | Tue 8 Dec 18:00 | 🟨 baseline + logreg predictions on Drive for **v1**; need redoing on v2 |
-| C → D | Final model files + predictions | Wed 9 Dec 16:00 | ⬜ |
-| C → A | Figures + results table | Wed 9 Dec 18:00 | ⬜ |
-| B, C, D → A | Report sections for assembly | Thu 10 Dec 12:00 | ⬜ |
+| C → D | Baseline predictions (fairness code testing) | Tue 8 Dec 18:00 | ✅ 10 Dec: `ics553/models/predictions_{baseline,logreg,rf,lgbm}_v2.parquet` (train + val; D's schema) |
+| C → D | Final model files + predictions | Wed 9 Dec 16:00 | 🟨 v2 model files on Drive (`{logreg,rf,lgbm}_v2_seed42.joblib`); test predictions after the final model is chosen |
+| C → A | Figures + results table | Wed 9 Dec 18:00 | 🟨 v2 validation figures + tables in PR #12 (`report/figures/models`, `report/tables/models`, incl. `cost_sensitivity_v2.csv`); test table at the final run |
+| B, C, D → A | Report sections for assembly | Thu 10 Dec 12:00 | 🟨 C: `report/draft/C_methods_results.md` v0.2 (v2 numbers; PR #12); C to rewrite in own words |
 | All → D | Contribution statements + AI-log entries | Thu 10 Dec 16:00 | ⬜ |
 
 ## A · Problem lead → [report/README.md](report/README.md)
@@ -67,14 +67,16 @@ _Last updated: 2026-12-10 20:00 by B_
 ## C · Modelling lead → [src/outage/models/README.md](src/outage/models/README.md)
 
 - ✅ Metrics (PR-AUC, recall/precision@budget, ECE), day-block bootstrap + paired diff, 2 persistence baselines, tests (merged 10 Dec)
-- 🟨 Logistic regression trained on **v1** (model + predictions on Drive; code not yet pushed) → retrain on v2
-- ⬜ Persistence + logistic regression on validation
-- ⬜ Random forest + LightGBM (tune on validation only)
-- ⬜ GRU (weighted loss, early stopping) · 3-5 seeds
-- ⬜ Decision tree derivation; check LR derivation
-- ⬜ Wednesday 12:00 gate: foundation model go/no-go
-- ⬜ Final models + `predictions_v1.parquet` to D
-- ⬜ Diagnostics (PR, calibration, CIs, error analysis, SHAP) · Methods/Results · slide 3
+- ✅ Persistence + logistic regression on validation (v2; PR #12): all 3 models beat 7-day persistence on val 2022 (recall@10 0.109-0.112 vs 0.098, paired CIs > 0; selection-biased, final claim on test)
+- ✅ Random forest + LightGBM (tuned on validation only; v2; PR #12)
+- ✅ Review fixes from A on #4/#5/#10 (voltage log-transform bug, select_by, NaN handling, RF importance names, …; PR #12)
+- ✅ Cost sensitivity 5:1/10:1/20:1 (`cost_sensitivity_v2.csv`) + learning curve, little vs more data (`learning_curve_v2.csv`)
+- 🟨 GRU / MLP / LSTM / 1D-CNN + Chronos: rerun on v2 by 1realMicheal (`GridWatch_V2_Master_Experiments (1).ipynb`, 10 Dec; budget 10 % of sites, test opened = exploratory); rerun on v2 and score with `outage.evaluation.metrics` for one table (note in `docs/team_notes/2026-12-10_C_results_table.md`)
+- ✅ Decision tree derivation (Appendix C1) · 🟨 check A's LR derivation (PR #11)
+- ⬜ Wednesday 12:00 gate: foundation model go/no-go (Chronos kept as exploratory extension?)
+- 🟨 v2 predictions + model files on Drive for D; final test predictions after model choice
+- ✅ Diagnostics (PR, calibration, CIs, error analysis by district/month, permutation importance) · Methods/Results v0.2 · slide 3 (v2) — all in PR #12; SHAP not done (permutation importance used instead)
+- ⬜ Final run on test 2023, once, after the team agrees the final model
 
 ## D · Ethics & communication lead → [src/outage/fairness/README.md](src/outage/fairness/README.md) · [app/README.md](app/README.md)
 

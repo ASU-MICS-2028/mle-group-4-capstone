@@ -121,6 +121,7 @@ decision:
   alert_budget_per_day: 10       # alerts a crew can act on per day (D-013, A, 2026-12-10)
   cost_false_negative: 10        # relative costs (A's cost matrix)
   cost_false_positive: 1
+  cost_ratio_sensitivity: [5, 10, 20]   # c_FN : c_FP ratios reported in cost_sensitivity_vN.csv (A, report 3.5)
 
 evaluation:
   n_seeds: 5
