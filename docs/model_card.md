@@ -1,7 +1,7 @@
 # Model Card: 24-hour outage-risk model
 
-**Owner:** D · **Reviewer:** C · **Status:** 🟡 draft v1, 11 Dec 2026 (filled from the 2023 test and fairness
-tables with AI assistance; D and C to check)
+**Owner:** D · **Reviewer:** C · **Status:** ✅ final, 11 Dec 2026 (filled from the 2023 test and fairness tables
+with AI assistance)
 Structure follows Mitchell et al., *Model Cards for Model Reporting* (2019).
 
 ## Model details
