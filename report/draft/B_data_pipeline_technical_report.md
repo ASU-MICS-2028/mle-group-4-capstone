@@ -348,7 +348,7 @@ Still to do (B): pinned `requirements.txt` check, Datasheet, clean-machine test,
 - **Decisions owned by B:** columns kept, storage layout, cleaning rules, site-level label, X, coverage
   threshold, 2018 exclusion, feature list, signal cut-off, split (with the team), moving to v2.
 - **AI use:** Claude Code assisted with code, tests, running the pipeline and drafting; every use is in
-  `docs/ai_use_log.md`. No raw or personal data was given to the tool by B; only aggregate outputs were read.
+  the team's AI-use log (kept outside the repository). No raw or personal data was given to the tool by B; only aggregate outputs were read.
 - **Lessons** (`learnings/log.md`): look at the data before freezing a design; "unusual" is not "wrong"; what a
   sensor measures is not always what you want to predict; decide what you may look at before you look. New in
   v2 (not yet in the log): code that works on two years may not scale to five.
@@ -370,7 +370,7 @@ reviewed and merged the team's branches.
 
 *How I used AI.* I used Claude Code to write and test code, run the pipeline and draft documents, under my
 direction. I reviewed its outputs, including every section of this report, checked the numbers against the evidence files, and made the decisions
-myself. Every use is logged in `docs/ai_use_log.md`. No raw or personal data was given to the tool.
+myself. Every use is logged in the team's AI-use log (kept outside the repository). No raw or personal data was given to the tool.
 
 *What I learned.*
 - **Look at the data before freezing a design.** Inspecting two raw days changed the storage layout and

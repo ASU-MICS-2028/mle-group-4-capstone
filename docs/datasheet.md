@@ -50,7 +50,7 @@ derived table we model (`features_v2`). Numbers come from the ingest manifests, 
   coordinates, which can point to participants' homes or businesses. Both are dropped at ingest and appear in
   no derived, shared or committed file; the site location table stays on the team Drive. On one occasion
   (7 Dec 2026) a few raw rows, including one with a respondent ID and coordinates, were shown to an AI tool
-  while inspecting the file format; this is recorded in `docs/ai_use_log.md`.
+  while inspecting the file format; this is disclosed in the paper's AI-use declaration.
 
 ## 3. Collection process
 
