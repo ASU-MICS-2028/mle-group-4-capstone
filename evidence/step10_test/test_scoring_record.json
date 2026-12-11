@@ -1,0 +1,25 @@
+{
+  "note": "The 2023 test year is scored once (D-007). Do not delete or edit this file; a rerun is refused unless a reason is given, and every attempt is appended below.",
+  "first_scoring": {
+    "at": "2026-12-11T01:20:06+00:00",
+    "by": "Henry Olletey",
+    "git_commit": "b79a240",
+    "params_hash": "31ecd689be8e",
+    "features_version": 2,
+    "alert_budget_per_day": 10,
+    "files": {
+      "predictions_baseline_v2_test.parquet": "57776bf77a3b60ea",
+      "predictions_logreg_v2_test.parquet": "1e91091dfe0c536e",
+      "predictions_rf_v2_test.parquet": "bc8630de59378560",
+      "predictions_lgbm_v2_test.parquet": "e730e48ac0ff8fdc"
+    }
+  },
+  "rerun_attempts": [
+    {
+      "at": "2026-12-11T01:20:13+00:00",
+      "by": "Henry Olletey",
+      "reason": null,
+      "allowed": false
+    }
+  ]
+}
