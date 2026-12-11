@@ -106,3 +106,75 @@ def test_bootstrap_counts_a_repeated_day_as_two_days():
                 (D2, 1, 0.9), (D2, 1, 0.8), (D2, 0, 0.1), (D2, 0, 0.0)])
     point, lo, hi = bootstrap_ci(df, lambda d: recall_at_budget(d, 1), n=50)
     assert point == lo == hi == 0.5
+
+
+def test_alert_probability_matches_recall_at_budget():
+    df = _random_preds(n_days=30, n_sites=12, seed=3)
+    df["score"] = (df["score"] * 4).round() / 4                  # coarse scores -> many ties
+    from outage.evaluation.metrics import alert_probability
+    p = alert_probability(df, 3)
+    assert ((p >= 0) & (p <= 1)).all()
+    assert p.reshape(30, 12).sum(axis=1) == pytest.approx([3.0] * 30)   # exactly k alerts per day
+    assert (p * df["y"]).sum() / df["y"].sum() == pytest.approx(recall_at_budget(df, 3))
+
+
+def test_diagnostics_write_figures_and_group_recall_is_consistent(tmp_path):
+    from outage.evaluation.diagnostics import error_by_group, make_diagnostic_figures
+    df = _random_preds(n_days=40, n_sites=10, seed=5)
+    df["site_id"] = np.tile([f"s{i}" for i in range(10)], 40)
+    df["district"] = np.where(df["site_id"].isin(["s0", "s1", "s2"]), "A", "B")
+    preds = {"logreg": df, "persistence_recent": df.assign(score=df["score"].round(1))}
+    paths = make_diagnostic_figures(preds, tmp_path / "fig", tmp_path / "tab", budget=3)
+    assert len(paths) == 4 and all(p.exists() for p in paths)
+    t = error_by_group(preds, 3, "district")
+    lr = t[t["model"] == "logreg"]
+    overall = (lr["recall_at_budget"] * lr["outages"]).sum() / lr["outages"].sum()   # groups add back up
+    assert overall == pytest.approx(recall_at_budget(df, 3))
+    assert lr["alerts"].sum() == pytest.approx(3 * 40)
+
+
+def test_gini_and_split_gain_by_hand():
+    from outage.evaluation.diagnostics import gini, gini_split_table
+    assert gini(0) == gini(1) == 0 and gini(0.5) == 0.5
+    # 8 rows, 2 positives (p = 0.25, G = 0.375); question x > 0 puts both positives in a pure group
+    df = pd.DataFrame({"x": [1, 1, 0, 0, 0, 0, 0, 0], "y": [1, 1, 0, 0, 0, 0, 0, 0]})
+    t = gini_split_table(df, [("x", 0)]).iloc[0]
+    assert t["gini_parent"] == pytest.approx(0.375) and t["gini_weighted"] == 0 and t["gain"] == pytest.approx(0.375)
+    # a useless question (same share on both sides) has zero gain
+    df2 = pd.DataFrame({"x": [1, 1, 1, 1, 0, 0, 0, 0], "y": [1, 0, 0, 0, 1, 0, 0, 0]})
+    assert gini_split_table(df2, [("x", 0)]).iloc[0]["gain"] == pytest.approx(0)
+
+
+def test_daily_cost_at_budget_by_hand():
+    from outage.evaluation.metrics import daily_cost_at_budget
+    # day 1: 3 sites, 2 outages, k = 1 alerts the top site (an outage): missed 1 -> cost 10*1 + 1*0 = 10
+    # day 2: 3 sites, 1 outage, k = 1 alerts a non-outage: missed 1, wasted 1 -> 10 + 1 = 11
+    df = preds([(D1, 1, 0.9), (D1, 1, 0.5), (D1, 0, 0.1),
+                (D2, 0, 0.9), (D2, 1, 0.2), (D2, 0, 0.1)])
+    assert daily_cost_at_budget(df, 1, cost_fn=10, cost_fp=1) == pytest.approx((10 + 11) / 2)
+    # k covers every site: nothing missed, 1 + 2 wasted visits
+    assert daily_cost_at_budget(df, 5, cost_fn=10, cost_fp=1) == pytest.approx((1 + 2) / 2)
+
+
+def test_nan_scores_rejected_and_paired_rows_checked():
+    from outage.evaluation.bootstrap import paired_bootstrap_diff
+    df = preds([(D1, 1, 0.9), (D1, 0, float("nan")), (D2, 0, 0.1), (D2, 1, 0.2)])
+    with pytest.raises(ValueError):
+        recall_at_budget(df, 1)
+    a = preds([(D1, 1, 0.9), (D1, 0, 0.1), (D2, 0, 0.1), (D2, 1, 0.2)])
+    b = a.assign(y=[0, 1, 0, 1])                             # same days, different labels
+    with pytest.raises(ValueError):
+        paired_bootstrap_diff(a, b, lambda d: recall_at_budget(d, 1), n=5)
+
+
+def test_summary_skips_ece_for_rules():
+    from outage.evaluation.metrics import summary
+    df = preds([(D1, 1, 1.0), (D1, 0, 0.0), (D2, 0, 1.0), (D2, 1, 0.0)])
+    assert "ece" not in summary(df, 1, is_prob=False) and "ece" in summary(df, 1)
+
+
+def test_alert_probability_rejects_nan():
+    from outage.evaluation.metrics import alert_probability
+    df = preds([(D1, 1, float("nan")), (D1, 0, 0.5), (D2, 0, 0.1), (D2, 1, 0.2)])
+    with pytest.raises(ValueError, match="NaN"):
+        alert_probability(df, 1)

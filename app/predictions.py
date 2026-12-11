@@ -37,7 +37,7 @@ DEMO_DISTRICTS = {
 DEFAULT_PARAMS = {
     "label": {"min_outage_minutes": 60, "horizon_hours": 24, "cutoff_hour": 6},
     "splits": {"train_end": "2020-05-01", "val_end": "2020-09-01", "status": "provisional"},
-    "decision": {"alert_budget_per_day": 20},
+    "decision": {"alert_budget_per_day": 10},
     "seed": 42,
 }
 

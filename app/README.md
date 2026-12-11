@@ -1,6 +1,6 @@
 # `app/`: Streamlit deployment artefact
 
-**Owner:** D (Ethics & communication lead) · **Demo support:** B · **Reviewer:** B · **Status:** ✅ runs on C's real predictions v2 (LightGBM, random forest, logistic regression, baselines); test-period predictions pending
+**Built by:** Elise (with AI assistance) · **Reviewed by:** Isaac · **Status:** ✅ runs on Elise's real predictions v2 (LightGBM, random forest, logistic regression, baselines); test-period predictions pending
 
 A utility planner chooses a **district and date** and sees **outage risk** for the next 24 hours, a short
 plain-language explanation, and a limitations box.
@@ -39,9 +39,9 @@ model scores (no personal data). Agree this as a team before sharing it.
 
 - **Real data:** `OUTAGE_PREDICTIONS=/path/to/file.parquet` if set (one file); otherwise **every file of the newest
   version N** in the models folder (`params.yaml → paths.models`, i.e. `OUTAGE_MODELS` in `.env`), combined:
-  `predictions_vN.parquet` (all models), `predictions_<model>_vN.parquet` (C's per-model files, e.g. `predictions_lgbm_v2`)
+  `predictions_vN.parquet` (all models), `predictions_<model>_vN.parquet` (Elise's per-model files, e.g. `predictions_lgbm_v2`)
   and `predictions_baseline_vN.parquet`. If only baselines exist, a blue *Baseline predictions only* banner is shown.
-  Required columns (C's contract): `site_id, district, cutoff_ts, split, y, score, model, seed`.
+  Required columns (the models' shared format): `site_id, district, cutoff_ts, split, y, score, model, seed`.
   Several seeds are averaged; several models appear in the sidebar's *Model* menu (trained models first).
   **Train rows are hidden** whenever val/test rows exist: scores on training data flatter the model.
   Scores are shown as percentages only for trained models with scores in [0, 1]; persistence scores are shown as plain ranking scores.
@@ -54,10 +54,10 @@ model scores (no personal data). Agree this as a team before sharing it.
 | Section | Content |
 |---|---|
 | Sidebar | District, date, model, "Show what actually happened" (hindsight) toggle, data source |
-| KPI row | District risk level (High / Elevated / Normal, percentile-based), average site risk vs 30-day average, crew alerts in district (of the daily citywide budget, `decision.alert_budget_per_day`), sites reporting |
+| KPI row | District risk level (High / Elevated / Normal, percentile-based), average site risk vs 30-day average, crew alerts in district (of the daily budget across all sites, `decision.alert_budget_per_day`), sites reporting |
 | What this means | Generated plain-language summary: district rank, which sites to visit first, coverage warning |
 | Charts | 60-day trend (predicted vs observed), all districts on the selected day |
-| Site table | Sites ranked by risk, crew-alert flag, citywide rank (+ observed outcome in hindsight mode) |
+| Site table | Sites ranked by risk, crew-alert flag, overall rank (+ observed outcome in hindsight mode) |
 | Limitations | Fixed box, plus "How this works" expander |
 
 Code: `streamlit_app.py` (UI only) and `predictions.py` (loading, demo data, alerts and bands, no Streamlit,
@@ -67,9 +67,9 @@ tested in `tests/test_app_predictions.py`).
 
 - [x] Skeleton with dummy predictions: district + date selectors, risk display, explanation (Mon 21:00)
 - [x] "What this means" text; limitations box
-- [x] Reads C's baseline predictions (`predictions_baseline_vN.parquet`), checked on real features_v1 data
-- [x] Connected to C's real predictions v2 (per-model files); LightGBM is the default model
-- [ ] Test-period (2023) predictions: nothing to code; when C runs `predict --final` (files `predictions_<model>_v2_test.parquet`), the app adds 2023 to the dates
+- [x] Reads the baseline predictions (`predictions_baseline_vN.parquet`), checked on real features_v1 data
+- [x] Connected to the real predictions v2 (per-model files); LightGBM is the default model
+- [ ] Test-period (2023) predictions: nothing to code; when Elise runs `predict --final` (files `predictions_<model>_v2_test.parquet`), the app adds 2023 to the dates
 - [x] One-page plain-language user explainer: [`docs/app_user_explainer.md`](../docs/app_user_explainer.md)
 - [x] Demo script for slide 5: [`docs/app_demo_script.md`](../docs/app_demo_script.md), with two demo days and their real numbers
 
