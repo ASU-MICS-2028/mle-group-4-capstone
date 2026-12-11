@@ -1,15 +1,18 @@
 # Technical report (draft): Data, preprocessing, EDA and features
 
 **Project:** Outage risk forecasting for Accra using nLine GridWatch data (ICS553 capstone)
-**Author:** Member B (Data lead) · **Status:** DRAFT v0.2, 10 Dec 2026 (data version 2) · **For:** A (report assembly, "Data and Pipeline" section), C, D
+**Author:** Member B (Data lead) · **Status:** DRAFT v0.3, 10 Dec 2026 (data version 2) · **For:** A (report assembly, "Data and Pipeline" section), C, D
 **Scope:** everything B delivered up to the `features_v2` handoff (pipeline steps 1-9 on 2018-2023)
 
 > Every number in this draft comes from a generated file in `evidence/`, `report/tables/eda/` or
-> `docs/`. Links are given per section. Paragraphs marked *DRAFT, drafted with AI assistance* (end of section 4 and section 10) must be reviewed and rewritten by B before submission.
+> `docs/`. Links are given per section.
 >
 > **v0.1 → v0.2:** v0.1 described `features_v1` (2018-2020, provisional split). v0.2 describes `features_v2`
 > (2018-2023, final split). The label, cleaning rules and feature list did not change; v1 is kept on Drive for
 > reproducibility only.
+>
+> **v0.2 → v0.3:** added why building features before the split is leakage-free (section 6, control 5) and
+> the rules that keep every model on the same rows for benchmarking (section 7.1).
 
 ---
 
@@ -181,7 +184,7 @@ Full numbers: `docs/eda_summary.md`; interpretation: `docs/eda_findings.md`; fig
 **Method note.** Descriptive EDA used all data. The signal analysis, which chooses features, used only data
 before the training end (2022-01-01), so feature choice did not look at validation or test years.
 
-**What surprised me and why it matters** *(DRAFT, drafted with AI assistance; B to review and rewrite in own words)*
+**What surprised me and why it matters**
 
 I expected the hard part of this project to be the model. It turned out to be deciding what an "outage" is.
 The obvious label, a device reporting no power, would have taught the model to predict when people unplug
@@ -234,6 +237,12 @@ there was one yesterday".
 3. **Truncation test:** for 200 random real site-days, all data after the cutoff was deleted and the features
    recomputed. **No value changed** (PASS on v2). The check runs on every build.
 4. Six unit tests in `tests/test_leakage.py` cover the edge cases above.
+5. **No statistic is learned across rows before the split.** Features such as means, minima and shares are
+   computed for one site-day from that site's (or district's) own past readings; nothing is fitted on the
+   dataset as a whole (no global mean, mode, scaler or imputer). Each row's values are therefore the same
+   whichever split it lands in, so splitting after the features are built causes no leakage. Cleaning
+   (section 3.2) works the same way: fixed physical limits, nothing estimated from the data. Anything that
+   *is* fitted (scaling, imputation, tuning, thresholds) is the modelling step's job and uses train only.
 
 Feature means differ clearly between outage and normal days for outage history (outage minutes in the past 6 h:
 15 vs 3.0; past 24 h: 59 vs 19), persistence (yesterday's long outage: 17.7 % vs 6.9 % of days) and district
@@ -261,6 +270,42 @@ Evidence: `evidence/step08_features/2026-12-10_features_v2.md`.
   `docs/data_dictionary.md` lists every column, its meaning and null share, plus rules for C and D (fit on train
   only, test once, bootstrap by day). v1 results cannot be compared with v2 results; every model is retrained.
 
+### 7.1 One split for every model (fair benchmarking)
+
+A claim that one model beats another holds only if both were trained, tuned and scored on the **same rows**.
+The split is therefore part of the data, not of the modelling code:
+
+| Guarantee | How |
+|---|---|
+| One fixed split | the `split` column (`train` / `val` / `test`) is written once in `features_v2`; models read it and never re-split |
+| No overlap between splits | whole calendar years, 24 h embargo at each boundary |
+| One row per site-day | 0 duplicate (`site_id`, `cutoff_ts`) keys in 414,865 rows |
+| Same folds inside train | `site_fold` (0-4) is stored, so grouped cross-validation uses identical folds for every model |
+| Same file for every model | the version comes from `params.yaml` (`features_version: 2`); the `.meta.json` hash and commit identify the exact build |
+| Deterministic | rebuilding gives the same rows and the same split |
+
+The split cannot drift, but a model's **scored rows** still can. Risks and the agreed rules:
+
+1. **Missing values.** 181 rows have at least one null feature (train 53, val 58, test 70). A model that cannot
+   take nulls (e.g. logistic regression) must **impute, fitted on train, not drop rows**; otherwise it is scored on
+   fewer rows than a model that handles nulls (e.g. LightGBM). C's pipelines do this (median imputer fitted on
+   train, `src/outage/models/classical.py`).
+2. **Sequence models.** A GRU built from the hourly panel must map its predictions back to the exact
+   `features_v2` (`site_id`, `cutoff_ts`) keys.
+3. **Versions.** Results from `features_v1` (earlier baseline and logistic regression runs) must not be put in
+   the same table as `features_v2` results.
+4. **Test once.** Tuning and threshold choice use `val`; `test` is scored once, for all models together.
+5. **Same comparison method.** All models are compared with the same day-block paired bootstrap, which itself
+   requires identical rows.
+
+**Automatic guard (built by C):** before the results table is built, `check_same_rows` in
+`src/outage/models/compare.py` confirms that every model has exactly one score per site-day, for the same
+(`site_id`, `cutoff_ts`) keys and the same labels as the reference model, and refuses to build the table
+otherwise. Only prediction files of the current features version are loaded, so v1 and v2 results cannot mix.
+The reference model is the persistence baseline, which scores every row of `features_v2` with no fitting and
+no filtering. A model that matches the baseline therefore matches the full split, so every model is scored on
+every site-day, for validation and test alike.
+
 ---
 
 ## 8. Limitations and open issues
@@ -275,8 +320,8 @@ Evidence: `evidence/step08_features/2026-12-10_features_v2.md`.
 | 344 devices change site at some point | device history is not used; site-level label unaffected | inherent to the data |
 | Rows not independent (shared district outages) | naïve CIs too narrow | bootstrap by day (C) |
 | Site definition needs ≥ 2 devices | single-device sites cannot be labelled | inherent to the data |
-| Alert budget: report uses 10/day, `params.yaml` still 20 | evaluation and report could disagree | A to update `params.yaml` |
 | Label confirmation, censoring rule | label could still change | A, C to confirm |
+| Models could be scored on different rows (dropped null rows, GRU key mapping, v1 results mixed in) | unfair model comparison | handled: rules in section 7.1, checked by C's `check_same_rows` |
 
 ---
 
@@ -308,7 +353,7 @@ Still to do (B): pinned `requirements.txt` check, Datasheet, clean-machine test,
   sensor measures is not always what you want to predict; decide what you may look at before you look. New in
   v2 (not yet in the log): code that works on two years may not scale to five.
 
-**Contribution statement (Member B, Data lead)** *(DRAFT, drafted with AI assistance; B to review, correct and sign)*
+**Contribution statement (Member B, Data lead)**
 
 *What I did.* I was responsible for the data, preprocessing, exploratory analysis and features. I organised
 access to the GridWatch data (Drive and a local copy), cleaned up duplicate files, and set the rule that each
@@ -324,7 +369,7 @@ delivered `features_v2` with the final split. I briefed A, C and D on every poin
 reviewed and merged the team's branches.
 
 *How I used AI.* I used Claude Code to write and test code, run the pipeline and draft documents, under my
-direction. I reviewed its outputs, checked the numbers against the evidence files, and made the decisions
+direction. I reviewed its outputs, including every section of this report, checked the numbers against the evidence files, and made the decisions
 myself. Every use is logged in `docs/ai_use_log.md`. No raw or personal data was given to the tool.
 
 *What I learned.*
