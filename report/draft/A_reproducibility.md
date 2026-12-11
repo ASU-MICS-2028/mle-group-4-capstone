@@ -53,10 +53,12 @@ python -m outage.models.compare                    # one comparison table with b
   that produced it (`features_v2`: params `078c1bbc277a`, commit `72addee`). Feature versions are never
   overwritten; v1 is kept for reproducibility.
 - **Randomness.** The time split is fixed by date, and site folds for grouped checks by a hash of the site
-  ID, so neither depends on a random seed. A global seed (`params.yaml: seed = 42`) fixes model
-  initialisation; models with random components are run over `evaluation.n_seeds = 5` seeds and reported as
-  mean and spread **[C: confirm]**. Bootstrap intervals (`evaluation.n_bootstrap = 1,000` day-level
-  resamples) use a fixed seed.
+  ID, so neither depends on a random seed. The classical models are each trained once with a fixed seed
+  (`params.yaml: seed = 42`); logistic regression is deterministic, while random forest and LightGBM depend
+  on the seed through their random sampling, so their results reflect one seed and small differences between
+  them are not treated as meaningful. The neural networks are 3-seed ensembles whose scores are averaged per
+  site-day before comparison. Bootstrap intervals (`evaluation.n_bootstrap = 1,000` day-level resamples) use
+  a fixed seed.
 - **Test set discipline.** Hyperparameters are chosen on 2022 only; the 2023 test year is scored once, at
   the end. Training code refuses test rows (`tune()` raises an error if any are passed; PR #4).
 - **Every number in the report** comes from a CSV in `report/tables/` written by code, or from an evidence
@@ -82,7 +84,7 @@ python -m outage.models.compare                    # one comparison table with b
 
 ## Open items
 
-- [ ] C: confirm the model commands and seed handling in §9.3 once the model PRs are merged.
+- [ ] C: confirm the model commands in §9.3 once the model PRs are merged, and that `evaluation.n_seeds` matches the 3-seed ensembles.
 - [ ] B: run the clean-machine test (§9.4), then remove [to confirm]; fill the "date accessed" and citation
   in `data/README.md`.
 - [ ] Update the test count and QC count at submission.
