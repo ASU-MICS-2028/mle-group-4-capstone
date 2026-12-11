@@ -36,3 +36,6 @@ Thumbs.db
 .vscode/
 .idea/
 _drafts/
+
+# Office lock files (created while a document is open)
+~$*
