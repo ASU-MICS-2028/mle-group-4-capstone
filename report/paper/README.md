@@ -41,7 +41,8 @@ lower end and move long derivations and extra tables to the Appendix.
 | `06_results.md` | VI. Results and Diagnostics | C | `C_methods_results.md`, `report/tables/models/` | 2 |
 | `07_discussion_ethics.md` | VII. Discussion and Ethical and Fairness Review | A + D | `docs/model_card.md`, `docs/datasheet.md` | 1.5 |
 | `08_limitations.md` | VIII. Limitations | A | converted ✅ (TODO: C's test result) | 1 |
-| `09_conclusion.md` | IX. Conclusion | A | new | 0.25 |
+| `09_conclusion.md` | IX. Conclusion | A | drafted ✅ | 0.25 |
+| `metadata.yaml` (abstract) | Abstract | A | drafted ✅ (249 words; IEEE limit 150-250) | — |
 | `10_reproducibility.md` | X. Reproducibility Statement | A | converted ✅ (TODO: B's clean-machine test) | 0.5 |
 | `10b_appendix_logreg.md` | Appendix A: derivation of logistic regression | A (C checks) | converted ✅ (eqs. 3-7) | appendix |
 | `11_ai_declaration.md` | AI-Use Declaration (unnumbered) | D | `docs/ai_use_log.md` (final text) | 0.25 |
