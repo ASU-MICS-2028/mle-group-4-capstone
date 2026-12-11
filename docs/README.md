@@ -16,3 +16,4 @@ The Datasheet, Model Card and report must agree with each other. Check this befo
 
 `team_notes/`: short briefings from one member to the others (what changed, what needs an answer).
 - [2026-12-09 B → A, C, D](team_notes/2026-12-09_B_to_A_C_D.md): site-level label, alert budget, split fallback, censoring, fairness inputs
+- [2026-12-10 A → B](team_notes/2026-12-10_A_to_B.md): 2021-2023 data on Drive, rebuild steps (re-ingest, original split, features v2), firmware-26 check, site locations
