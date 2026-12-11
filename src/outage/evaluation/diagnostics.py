@@ -62,7 +62,7 @@ def recall_by_budget(preds: dict[str, pd.DataFrame], budget: int, out_dir: Path,
                 fontsize=8, color=TEXT_2)
     ax.set(xlabel="Alerts per day (k)", ylabel="Recall (share of outages caught)", ylim=(0, None),
            xlim=(0, ks[-1]))
-    ax.set_title("Outages caught vs alerts per day, validation")
+    # no title: the report caption carries it (IEEE style)
     return save(fig, out_dir, "recall_by_budget_val")
 
 
