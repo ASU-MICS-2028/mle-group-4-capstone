@@ -1,4 +1,4 @@
-# Conclusion
+# Conclusion {#sec:conclusion}
 
 We framed outage-risk forecasting in Greater Accra around a concrete decision: which 10 transformer areas a
 maintenance planner should inspect each morning. Customer-side sensor data from GridWatch support that

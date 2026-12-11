@@ -1,4 +1,4 @@
-# Introduction
+# Introduction {#sec:intro}
 
 Unplanned power outages are a daily cost of doing business and running a household in Accra. Ghana's
 2012-2015 electricity crisis made outages a national issue, and the evidence on their cost is consistent:
@@ -31,15 +31,15 @@ Our contributions are:
 
 1. a decision-centred problem formulation for outage-risk forecasting in an African city: decision-maker,
    site-level label, an alert budget of 10 sites a day, and a cost matrix whose role in the decision we make
-   explicit (Section III);
+   explicit (Section\ \ref{sec:problem});
 2. a reproducible end-to-end pipeline from 259 GB of raw sensor files to 414,865 labelled site-days and 31
-   past-only features, with leakage tests and a documented quality-check log (Sections IV and X);
+   past-only features, with leakage tests and a documented quality-check log (Sections\ \ref{sec:data} and \ref{sec:repro});
 3. data-quality evidence that sets the limits of any model on these data: firmware that hides outages,
    reporting gaps that cluster at outages, and uneven coverage by district, each measured and, where it
-   could matter, tested for its effect on results (Sections IV and VIII);
+   could matter, tested for its effect on results (Sections\ \ref{sec:data} and \ref{sec:limitations});
 4. an honest comparison against a persistence baseline, using recall within the daily budget, PR-AUC and
-   calibration with day-level bootstrap intervals (Sections V and VI). On the 2023 test year, random forest,
+   calibration with day-level bootstrap intervals (Sections\ \ref{sec:methods} and \ref{sec:results}). On the 2023 test year, random forest,
    gradient-boosted trees and logistic regression all beat persistence: about 3 in 10 of their daily alerts hit
    an outage, against 2.8 for persistence, and they cost less at every cost ratio we tested;
 5. an ethical and fairness review and a planner-facing app that presents the daily list with its
-   limitations (Section VII).
+   limitations (Section\ \ref{sec:ethics}).

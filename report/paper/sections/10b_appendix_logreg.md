@@ -4,7 +4,7 @@
 \label{app:logreg}
 ```
 
-We derive the logistic regression used in Section V: an L2-penalised model fitted by L-BFGS on standardised
+We derive the logistic regression used in Section\ \ref{sec:methods}: an L2-penalised model fitted by L-BFGS on standardised
 features, with the penalty $C$ and the class weighting chosen on validation data.
 
 *Model.* For site-day $i$ with features $\mathbf{x}_i \in \mathbb{R}^{d}$ and label $y_i \in \{0,1\}$, a

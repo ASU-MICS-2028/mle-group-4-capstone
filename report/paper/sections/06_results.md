@@ -1,4 +1,4 @@
-# Results and Diagnostics
+# Results and Diagnostics {#sec:results}
 
 **TODO: C (Michael).** Source: `report/draft/C_methods_results.md; report/tables/models/`. Target length: about 2 page(s) in IEEE two-column format.
 
