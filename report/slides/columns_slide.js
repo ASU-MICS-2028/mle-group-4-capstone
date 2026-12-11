@@ -96,12 +96,6 @@ groups.forEach((g, i) => {
 
 text(s, "Source: params.yaml (ingest column map, decision D-009) · features_v2 data dictionary (docs/data_dictionary.md)",
      { x: 0.6, y: 7.0, w: 9.8, h: 0.3, fontSize: 10, color: MUTED });
-s.addNotes(
-  "Each raw GridWatch reading has 27 columns. We dropped 13 at ingest: the three personal and location fields, for privacy; " +
-  "two duplicates of the device ID or timing; and eight device diagnostics. We still looked at three of those diagnostics in the raw " +
-  "files, and that is how we found that one firmware version hid outages. We kept 14 columns, but only 7 feed the model: time, device, " +
-  "site, power on or off, voltage, frequency and district. From those 7 we build 31 features, all from data before 6 a.m. " +
-  "The treatment or control group is used only to check fairness, never as a model input, and five kept columns turned out to be unused.");
 
 (async () => {
   const out = process.env.SLIDE_OUT || path.join(__dirname, "columns_slide.pptx");
