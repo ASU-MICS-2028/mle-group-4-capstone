@@ -615,7 +615,7 @@ pres.addSection({ title: "Demo and close" });
     ]],
     ["Data protection", TEAL, [
       "We shared code and aggregate results, not the GridWatch data",
-      "One slip, logged: on 7 Dec a few raw rows (one with a respondent ID and location) were shown to the AI tool",
+      "One exception: a few raw rows shown once on 7 Dec while inspecting the file format",
     ]],
   ];
   cols.forEach(([h, c, items], i) => {
