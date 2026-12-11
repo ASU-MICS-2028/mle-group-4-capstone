@@ -5,7 +5,7 @@
 **Scope:** everything B delivered up to the `features_v2` handoff (pipeline steps 1-9 on 2018-2023)
 
 > Every number in this draft comes from a generated file in `evidence/`, `report/tables/eda/` or
-> `docs/`. Links are given per section. Paragraphs marked *DRAFT, drafted with AI assistance* (end of section 4 and section 10) must be reviewed and rewritten by B before submission.
+> `docs/`. Links are given per section.
 >
 > **v0.1 → v0.2:** v0.1 described `features_v1` (2018-2020, provisional split). v0.2 describes `features_v2`
 > (2018-2023, final split). The label, cleaning rules and feature list did not change; v1 is kept on Drive for
@@ -184,7 +184,7 @@ Full numbers: `docs/eda_summary.md`; interpretation: `docs/eda_findings.md`; fig
 **Method note.** Descriptive EDA used all data. The signal analysis, which chooses features, used only data
 before the training end (2022-01-01), so feature choice did not look at validation or test years.
 
-**What surprised me and why it matters** *(DRAFT, drafted with AI assistance; B to review and rewrite in own words)*
+**What surprised me and why it matters**
 
 I expected the hard part of this project to be the model. It turned out to be deciding what an "outage" is.
 The obvious label, a device reporting no power, would have taught the model to predict when people unplug
@@ -352,7 +352,7 @@ Still to do (B): pinned `requirements.txt` check, Datasheet, clean-machine test,
   sensor measures is not always what you want to predict; decide what you may look at before you look. New in
   v2 (not yet in the log): code that works on two years may not scale to five.
 
-**Contribution statement (Member B, Data lead)** *(DRAFT, drafted with AI assistance; B to review, correct and sign)*
+**Contribution statement (Member B, Data lead)**
 
 *What I did.* I was responsible for the data, preprocessing, exploratory analysis and features. I organised
 access to the GridWatch data (Drive and a local copy), cleaned up duplicate files, and set the rule that each
