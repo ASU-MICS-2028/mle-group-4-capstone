@@ -1,4 +1,4 @@
-# Problem Formulation and Cost Matrix
+# Problem Formulation and Cost Matrix {#sec:problem}
 
 ## Decision and Decision-Maker
 

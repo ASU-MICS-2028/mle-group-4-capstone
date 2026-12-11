@@ -1,4 +1,4 @@
-# Limitations
+# Limitations {#sec:limitations}
 
 *The site is a proxy for a transformer area.* Requiring all reporting sensors to be off removes almost all
 customer-side events: over 2019-2023 some sensor at a site was off 15% of the time, but all of them only
@@ -30,9 +30,9 @@ share outage days, so rows are not independent; we bootstrap by day, and site-da
 effective sample size.
 
 *Decision assumptions were not tested with ECG.* The budget of 10 sites a day and the 10:1 cost ratio are
-our assumptions (Section III); we have not tested the list with a planner, nor whether a crew visit shortens
+our assumptions (Section\ \ref{sec:problem}); we have not tested the list with a planner, nor whether a crew visit shortens
 an outage. The selected models are unweighted and their risks are well calibrated on 2023 (expected
-calibration error 0.009-0.016); a class-weighted variant would inflate them (Appendix A), so calibration
+calibration error 0.009-0.016); a class-weighted variant would inflate them (Appendix\ \ref{app:logreg}), so calibration
 must be rechecked whenever a model is retrained.
 
 *Licence and privacy.* The GridWatch data are licensed CC BY-NC 4.0 [@nline2026gridwatch]. Operational
@@ -42,4 +42,4 @@ participants' homes, would need privacy safeguards.
 *The gain over persistence is modest.* On the 2023 test year the classical models catch 10.9-11.3% of outages
 within 10 daily alerts, against 10.0% for persistence; the paired intervals exclude zero, but the models are
 close to each other and to the baseline. Much of the predictable signal is recent outage history, which
-persistence already uses. The neural networks have not yet been scored on the test year (Section VI).
+persistence already uses. The neural networks have not yet been scored on the test year (Section\ \ref{sec:results}).

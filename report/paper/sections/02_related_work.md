@@ -1,4 +1,4 @@
-# Related Work
+# Related Work {#sec:related}
 
 *Measuring reliability from the customer side.* Klugman et al. [@klugman2021watching] introduced the
 GridWatch (PowerWatch) methodology used here: plug-in sensors in homes and businesses, grouped into sites
@@ -17,7 +17,7 @@ holdout and prequential estimates on 174 real time series and find that, for non
 accurate estimates are produced by out-of-sample methods". Our data contain known shifts (the 2020 lockdown,
 a change in voltage levels after 2020, a growing network), so we use a temporal holdout: train on 2019-2021,
 select on 2022 and test once on 2023, rather than random cross-validation. Our single test year is one
-holdout rather than the repeated holdout they recommend, which we note in Section VIII.
+holdout rather than the repeated holdout they recommend, which we note in Section\ \ref{sec:limitations}.
 
 *Model families for tabular data.* Grinsztajn et al. [@grinsztajn2022tree] benchmark tree ensembles against
 deep networks on 45 tabular datasets and find that tree-based models "remain state-of-the-art on medium-sized
@@ -26,4 +26,4 @@ comparison rather than an assumed improvement. Our training set (about 160,000 s
 their medium-sized setting, so their result motivates the comparison rather than predicting its outcome.
 
 *Documentation.* We follow Datasheets for Datasets [@gebru2021datasheets] and Model Cards
-[@mitchell2019model] to document the data and model for the ethical review in Section VII.
+[@mitchell2019model] to document the data and model for the ethical review in Section\ \ref{sec:ethics}.

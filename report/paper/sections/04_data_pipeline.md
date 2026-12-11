@@ -1,4 +1,4 @@
-# Data and Pipeline
+# Data and Pipeline {#sec:data}
 
 ## Data Source and Integrity
 
@@ -60,7 +60,7 @@ outage events at 445 sites, with a median length of 45 minutes; the panel reprod
 site only 1.8%. At device level 23.3% of days would count as outage days, against 8.3% at site level and 7.3%
 for a district-wide definition (at least 30% of a district's sensors off) that we keep as a cross-check.
 
-The label follows (\ref{eq:label}) in Section III. 2018 is excluded: only 216 of 6,660 site-days meet the
+The label follows (\ref{eq:label}) in Section\ \ref{sec:problem}. 2018 is excluded: only 216 of 6,660 site-days meet the
 coverage rule and none is positive, because all 2018 sensors ran a firmware version that goes silent instead
 of reporting power loss. Of 547,790 site-days from 2019, 24% are dropped for low coverage and 0.1% as
 censored, leaving 416,273 labelled site-days with 35,209 positives (8.5%; 7.9-9.9% in every year).
@@ -96,7 +96,7 @@ appears in each. The split is stored in the feature table itself, and site folds
 inside training are fixed by a hash of the site ID, so every model is trained, tuned and scored on the same
 rows. Before any results table is built, a check confirms that every model has exactly one score for each
 site-day of the split, matching the persistence baseline, which scores every row. All 21 districts appear in
-every split, but six have few training rows (from 13 for Swedru to 613 for Dodowa; Section VIII).
+every split, but six have few training rows (from 13 for Swedru to 613 for Dodowa; Section\ \ref{sec:limitations}).
 
 \begin{table}[t]
 \centering
@@ -121,10 +121,10 @@ QC-09), and removing those rows does not change validation results (QC-12); ever
 likely to go silent right after an "off" reading, so outage counts are a lower bound (QC-07); weak cellular
 signal does not explain which site-days are dropped, and the Treatment and Control groups keep similar shares
 (87.3% and 87.9%; QC-08); and each site keeps one location and district throughout, so a prediction maps to
-a fixed place (QC-10, QC-11). Their consequences are discussed in Section VIII.
+a fixed place (QC-10, QC-11). Their consequences are discussed in Section\ \ref{sec:limitations}.
 
 ## Reproducibility
 
 After ingest, the build from Parquet to features runs on a laptop in under an hour, and rebuilding gives the
 same rows and split. A clean-machine test reproduced the validation results table exactly from the shared
-feature table; commands, environment and data access are given in Section X.
+feature table; commands, environment and data access are given in Section\ \ref{sec:repro}.
