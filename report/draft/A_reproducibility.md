@@ -72,8 +72,14 @@ python -m outage.models.compare                    # one comparison table with b
   value changes (passed on 200 random real rows, features v2).
 - **Data quality:** twelve recorded checks (QC-01 to QC-12) in `knowledge/dataset/quality_checks_log.md`,
   each with its method, result and evidence file.
-- **Clean-machine test** **[to confirm]**: a fresh Colab session, following only the README, reproduces the
-  main results table from `features_v2`.
+- **Clean-machine test** (B, 11 Dec 2026, commit `2b2c742`): a fresh clone of the repository with a new
+  Python 3.12 environment built only from `requirements.txt` and the README, reading `features_v2` from the
+  shared Drive and writing models to an empty folder, re-ran the baselines, logistic regression, random forest
+  and LightGBM (35 min on a laptop, train and validation rows only; the test year was not read). The main
+  results table (`val_comparison_v2.csv`), the cost-sensitivity, split-size and train-validation-gap tables
+  and the logistic regression and LightGBM tuning tables came out **identical**. In the random forest tuning
+  table, the models not selected differed in the fourth decimal (multi-threaded tree building); the selected
+  model's results were unchanged. Run on Windows rather than Colab.
 
 ## 9.5 What cannot be reproduced exactly
 
@@ -85,6 +91,6 @@ python -m outage.models.compare                    # one comparison table with b
 ## Open items
 
 - [ ] C: confirm the model commands in §9.3 once the model PRs are merged, and that `evaluation.n_seeds` matches the 3-seed ensembles.
-- [ ] B: run the clean-machine test (§9.4), then remove [to confirm]; fill the "date accessed" and citation
-  in `data/README.md`.
+- [x] B: run the clean-machine test (§9.4), then remove [to confirm]; fill the "date accessed" and citation
+  in `data/README.md` (done 11 Dec 2026).
 - [ ] Update the test count and QC count at submission.

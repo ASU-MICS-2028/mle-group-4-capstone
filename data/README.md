@@ -11,9 +11,19 @@
   2-minute voltage / frequency / outage data).
 - **Provider:** nLine Inc.
 - **Licence:** Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0): non-commercial use, attribution required.
-- **Date accessed:** _YYYY-MM-DD (fill in)_
-- **Version / files received:** _fill in after inspecting the folder_
-- **Citation:** _fill in the citation nLine requests_
+- **Date accessed:** 2026-12-07 to 2026-12-09 (download of every daily CSV from nLine's public bucket and size check, QC-03).
+- **Version / files received:** no version number is published. Received 2,010 daily CSV files, 2018-07-01 to
+  2023-12-31 (`nline-public-data/ghana/gridwatch_data/csv/<date>.csv`, about 259 GB); every file matched the
+  bucket listing (QC-03). nLine's page states coverage July 2018 - July 2023, but the bucket holds files to
+  the end of 2023. Row counts per day are in the ingest manifests (`ingest_manifest_<source>.json`).
+- **Citation:** nLine does not publish a citation format; the licence requires attribution. We cite:
+  - Dataset: nLine Inc. (2026). *GridWatch Accra dataset* [Data set]. Licensed under CC BY-NC 4.0.
+    https://nline.io/public-data/gridwatch (accessed 7-9 December 2026).
+  - Paper describing the data: Odero, Wall, Goode, Flaspohler, Abrokwah, Adkins & Klugman (2025). Mobilizing power
+    quality and reliability measurements for electricity equity and justice in Africa. *Nature Energy* 10,
+    395-403. https://doi.org/10.1038/s41560-025-01717-9
+  - Provenance (nLine's wording): collected as part of the UC Berkeley and Mathematica Policy Research
+    independent evaluations of the Millennium Challenge Corporation Ghana Power Compact.
 
 ## Access for team members
 
