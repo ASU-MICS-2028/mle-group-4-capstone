@@ -50,7 +50,7 @@ be sent to.
 **Effect:** the true number of long outages is higher than our labels show, most likely in 2019 and at sites
 with poor coverage. Recall figures describe outages we can see, not all outages.
 
-## 8.3 The sites are not a random sample of Accra
+## 8.3 The sites are not a random sample of the grid
 
 - **Sites were placed for an evaluation, not for coverage.** They were chosen *"based on the anticipated
   locations of new transformers, provided by the utility"* for the Millennium Challenge Corporation's
