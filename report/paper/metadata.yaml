@@ -17,10 +17,10 @@ abstract: |
   alerts a day, with a cost matrix that values a missed outage at ten times a wasted crew visit. On the 2023
   test year, random forest, gradient-boosted trees and logistic regression all beat a baseline that ranks
   sites by recent outages: about 3 in 10 of their daily alerts hit an outage, against 2.8 for
-  persistence, and they cost less at every cost ratio tested. The gain is modest, and the models are close to
-  one another. Data-quality checks show that outage counts are a lower bound, since sensors fall silent when
-  power is lost, and that the instrumented sites are not a random sample of the grid. Scores should therefore
-  rank sites for inspection, not be read as outage probabilities.
+  persistence, and they cost less at every cost ratio tested. The gain is modest, and the models are close.
+  Data-quality checks show that outage counts are a lower bound, since sensors fall silent when
+  power is lost, and that the instrumented sites are not a random sample of the grid. The predicted risks
+  are well calibrated on the test year, but they describe monitored sites only.
 keywords: "Electricity reliability, outage forecasting, temporal validation, imbalanced classification, decision support, Ghana"
 documentclass: IEEEtran
 classoption:
