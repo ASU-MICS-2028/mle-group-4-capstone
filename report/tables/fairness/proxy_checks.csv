@@ -1,0 +1,8 @@
+check,statistic,value,p_value,n
+coverage vs outage rate (sites),Spearman rho,-0.0565,0.2365,441
+coverage vs mean model score (sites),Spearman rho,-0.0344,0.4717,441
+district vs study group (assigned sites),Cramer's V,0.1292,,140
+districts with assigned sites,count,5.0000,,140
+"median coverage, Control",median,0.8247,,69
+"median coverage, Treatment",median,0.8368,,71
+"median coverage, Unassigned",median,0.8500,,301
