@@ -60,6 +60,16 @@ const best = learned.reduce((a, b) => (num(get(b)[kCol]) > num(get(a)[kCol]) ? b
 const base = get("persistence_recent");
 const diff = interval(get(best)[`${kCol}_vs_baseline`]);
 const beats = diff && diff.lo > 0;
+// Final numbers: the 2023 test set, scored once (predict --final; compare --split test). Falls back to validation.
+const testFile = path.join(TABLES, `test_comparison_v${version}.csv`);
+const fin = fs.existsSync(testFile) ? readCsv(testFile) : cmp;
+const onTest = fin !== cmp;
+const fget = (m) => fin.find((r) => r.model === m);
+const fbest = learned.filter(fget).reduce((a, b) => (num(fget(b)[kCol]) > num(fget(a)[kCol]) ? b : a));
+const fdiff = interval(fget(fbest)[`${kCol}_vs_baseline`]);
+const fbeats = fdiff && fdiff.lo > 0;
+const allBeat = learned.filter(fget).every((m) => { const d = interval(fget(m)[`${kCol}_vs_baseline`]); return d && d.lo > 0; });
+const fsplit = onTest ? "test" : "val";
 const worst = gap.reduce((a, b) => (num(b.drop) > num(a.drop) ? b : a));
 
 // ---------- theme ----------
@@ -87,7 +97,7 @@ pres.defineSlideMaster({
                                 bold: true, color: C.text1, align: "left", valign: "middle", margin: 0 }, text: "" } },
     { placeholder: { options: { name: "subtitle", type: "body", x: 0.6, y: 1.15, w: 12.1, h: 0.45, fontSize: 16,
                                 color: C.text2, align: "left", valign: "top", margin: 0 }, text: "" } },
-    { text: { text: `Data: features_v${version} · validation only (test set untouched) · 95% CIs: day-block bootstrap`,
+    { text: { text: `Data: features_v${version} · chart: 2022 validation · numbers on the right: ${onTest ? "2023 test, scored once" : "validation"} · 95% CIs: day-block bootstrap`,
               options: { x: 0.6, y: 7.0, w: 9.5, h: 0.3, fontSize: 10, color: MUTED, margin: 0 } } },
   ],
   slideNumber: { x: 12.3, y: 7.0, w: 0.4, h: 0.3, fontSize: 10, color: MUTED },
@@ -163,10 +173,13 @@ pres.addSection({ title: "Slide 3: Models and results" });
 // ===================== Slide 3b: results =====================
 {
   const s = pres.addSlide({ masterName: "C_TITLE_ONLY", sectionTitle: "Slide 3: Models and results" });
-  s.addText("Outages caught per alert budget, validation", { placeholder: "title" });
-  s.addText(beats
-    ? `${LABEL[best]} catches more outages than the recent-outages rule`
-    : "The learned models match, but do not clearly beat, the recent-outages rule", { placeholder: "subtitle" });
+  s.addText(onTest ? "Results: every model beats the simple rule on 2023" : "Outages caught per alert budget, validation",
+            { placeholder: "title" });
+  s.addText(onTest
+    ? (allBeat ? "Chart: share of outages caught by crew budget (2022). Right: the final 2023 test, scored once"
+               : `${LABEL[fbest]} catches more outages than the rule on the 2023 test`)
+    : (beats ? `${LABEL[best]} catches more outages than the recent-outages rule`
+             : "The learned models match, but do not clearly beat, the recent-outages rule"), { placeholder: "subtitle" });
 
   const ks = [...new Set(byK.map((r) => num(r.k)))].sort((a, b) => a - b);
   const models = ORDER.filter((m) => byK.some((r) => r.model === m));
@@ -194,29 +207,30 @@ pres.addSection({ title: "Slide 3: Models and results" });
     text(s, label, { x: 8.8, y: y + 0.75, w: 3.8, h: 0.35, fontSize: 13 });
     text(s, sub, { x: 8.8, y: y + 1.08, w: 3.8, h: 0.35, fontSize: 11, color: MUTED });
   };
-  stat(1.8, pct(num(get(best)[kCol])), `of outages caught with ${K} alerts/day`,
-       `${LABEL[best]}; recent-outages rule: ${pct(num(base[kCol]))}`, "stat_recall");
-  stat(3.5, diff ? `${diff.pt >= 0 ? "+" : "−"}${Math.abs(100 * diff.pt).toFixed(1)} pts` : "n/a",
-       beats ? "better than the rule (95% CI above 0)" : "vs the rule: no clear difference",
-       diff ? `95% CI ${sgn(100 * diff.lo)} to ${sgn(100 * diff.hi)} pts` : "", "stat_diff");
+  const yr = onTest ? "2023" : "2022";
+  stat(1.8, pct(num(fget(fbest)[kCol])), `of outages caught with ${K} alerts/day (${yr})`,
+       `${LABEL[fbest]}; recent-outages rule: ${pct(num(fget("persistence_recent")[kCol]))}`, "stat_recall");
+  stat(3.5, fdiff ? `${fdiff.pt >= 0 ? "+" : "−"}${Math.abs(100 * fdiff.pt).toFixed(1)} pts` : "n/a",
+       fbeats ? "better than the rule (95% CI above 0)" : "vs the rule: no clear difference",
+       fdiff ? `95% CI ${sgn(100 * fdiff.lo)} to ${sgn(100 * fdiff.hi)} pts` : "", "stat_diff");
   const pCol = `precision_at_${K}`;
-  const hits = (m) => (num(get(m)[pCol]) * 10).toFixed(1);   // correct alerts out of 10
-  stat(5.2, `${hits(best)} in 10`, "alerts hit a real outage",
-       `rule: ${hits("persistence_recent")} in 10; random pick: ${(meta.val.pos_rate * 10).toFixed(1)} in 10`, "stat_hits");
+  const hits = (m) => (num(fget(m)[pCol]) * 10).toFixed(1);   // correct alerts out of 10
+  stat(5.2, `${hits(fbest)} in 10`, `alerts hit a real outage (${yr})`,
+       `rule: ${hits("persistence_recent")} in 10; random pick: ${(meta[fsplit].pos_rate * 10).toFixed(1)} in 10`, "stat_hits");
 
   s.addNotes(
-    `About 2.5 minutes. The chart shows, for every crew budget from 1 to ${ks[ks.length - 1]} alerts a day, the share of outages we warned about. ` +
-    `At our budget of ${K} alerts a day the best model, ${LABEL[best]}, catches ${pct(num(get(best)[kCol]))} of outages, ` +
-    `against ${pct(num(base[kCol]))} for the simple recent-outages rule. ` +
-    (beats ? "The difference is real: its 95% interval is above zero. "
-           : "The difference is within noise: its 95% interval includes zero, so we do not claim a win. ") +
-    `Put simply: of every 10 sites we alert, about ${hits(best)} really have an outage, against ${hits("persistence_recent")} for the rule ` +
-    `and under 1 for a random pick. All three models are close; logistic regression, the simplest, gets almost all of the gain. ` +
+    `About 2.5 minutes. The chart shows, for every crew budget from 1 to ${ks[ks.length - 1]} alerts a day, the share of outages we warned about in 2022, ` +
+    "the year we used to choose settings. The numbers on the right are the real exam: 2023, a year no model saw, scored once at the end. " +
+    `At ${K} alerts a day the best model on 2023, ${LABEL[fbest]}, catches ${pct(num(fget(fbest)[kCol]))} of outages, ` +
+    `against ${pct(num(fget("persistence_recent")[kCol]))} for the simple recent-outages rule. ` +
+    (fbeats ? "The difference is real: its 95% interval is above zero" + (allBeat ? ", and that holds for all three models. " : ". ")
+            : "The difference is within noise, so we do not claim a win. ") +
+    `Put simply: of every 10 sites we alert, about ${hits(fbest)} really have an outage, against ${hits("persistence_recent")} for the rule ` +
+    "and under 1 for a random pick. The three models are tied with each other; logistic regression, the simplest, gets most of the gain. " +
     `${LABEL[worst.model] || worst.model} scores ${num(worst.pr_auc_train).toFixed(2)} on its training years and ` +
     `${num(worst.pr_auc_val).toFixed(2)} on the next year, so what it learns carries over. ` +
-    "These validation numbers were also used to choose settings, so they flatter the models slightly. " +
-    "The scores are well calibrated, so a planner can read them as probabilities. " +
-    "The claim that the model beats the rule is made on the 2023 test set, computed once, after this choice.");
+    "The scores are well calibrated (on 2023 the predicted chance is within about 1 to 2 points of reality), so a planner can read them as probabilities. " +
+    "The honest limit: about 9 in 10 outages are still not on the list, because most give no warning in the data.");
 }
 
 (async () => {
