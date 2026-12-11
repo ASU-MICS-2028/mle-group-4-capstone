@@ -25,5 +25,8 @@ aggregate evidence file.
 
 *Checks.* An automated test suite (114 tests) covers ingest, cleaning, outage events, labels, leakage, splits,
 metrics, models and the app; a truncation test confirms that no feature uses data from after the prediction
-time; and twelve recorded data-quality checks are documented with their evidence. **TODO (B): clean-machine
-test result.**
+time; and twelve recorded data-quality checks are documented with their evidence. In a clean-machine test, a
+fresh clone with a new environment built only from `requirements.txt` and the README re-trained the classical
+models from `features_v2` on a Windows laptop (35 minutes, training and validation years only) and reproduced
+the validation comparison table exactly; only unselected random forest settings differed, in the fourth
+decimal, because trees are built in parallel.
