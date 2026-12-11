@@ -15,8 +15,12 @@
 
 - Nominal supply in Ghana: 230 V, 50 Hz. (to verify: cite official source)
 - "Dumsor" is the common Ghanaian term for repeated, often scheduled, power cuts (load shedding). (to verify: periods relevant to 2018-2023)
-- Regulators and bodies to check for the regulatory mapping (D): Energy Commission, Public Utilities Regulatory
-  Commission (PURC); Data Protection Act 2012 (Act 843). (to verify: confirm from official sources)
+- Regulatory mapping (checked 11 Dec 2026, paper Section VII-E): Data Protection Act, 2012 (Act 843), enforced
+  by the Data Protection Commission; Public Utilities Regulatory Commission Act, 1997 (Act 538), economic and
+  quality-of-service regulator; Energy Commission Act, 1997 (Act 541), licensing and technical regulation;
+  Electricity Supply and Distribution (Standards of Performance) Regulations, 2008 (L.I. 1935), made by the
+  **Energy Commission** (not PURC): interruption/restoration benchmarks, notice of planned interruptions,
+  reporting, prescribed payments to customers. Sources: GhaLII, Parliament of Ghana repository, ESMAP RISE.
 
 ## Open questions
 

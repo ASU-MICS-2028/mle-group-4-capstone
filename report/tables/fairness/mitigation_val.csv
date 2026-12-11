@@ -1,0 +1,7 @@
+reserved,recall,precision,cost_per_day,exposure_gap,min_exposure,least_served,max_exposure,most_served,worst_recall,worst_recall_district,districts_alerted,model,chosen
+0,0.1104,0.3063,253.6584,0.2008,0.4729,Kaneshie,1.9865,Nsawam,0.0287,Legon,21,rf,False
+2,0.1105,0.3066,253.6281,0.1997,0.4504,Kaneshie,1.8290,Nsawam,0.0333,Legon,20,rf,False
+4,0.1085,0.3008,254.2645,0.1385,0.4343,Kwabenya,1.7536,Makola,0.0340,Korle-Bu,20,rf,False
+6,0.1065,0.2953,254.8705,0.1218,0.4724,Kwabenya,1.7238,Makola,0.0275,Kwabenya,19,rf,True
+8,0.1027,0.2848,256.0220,0.1155,0.3635,Korle-Bu,1.7059,Makola,0.0146,Korle-Bu,19,rf,False
+10,0.0942,0.2612,258.6281,0.1013,0.0680,Ablekuma,1.4494,Makola,0.0000,Ablekuma,14,rf,False
