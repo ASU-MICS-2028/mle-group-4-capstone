@@ -70,7 +70,7 @@ def main() -> None:
     rows = []
     for (model, split), d in preds.groupby(["model", "split"]):
         for k in sorted({5, 10, budget}):
-            rows.append({"model": model, "split": split, "k": k, **summary(d, k)})
+            rows.append({"model": model, "split": split, "k": k, **summary(d, k, is_prob=False)})
     print(pd.DataFrame(rows).round(3).to_string(index=False))
 
     out = paths.models / f"predictions_baseline_v{version}.parquet"

@@ -6,7 +6,8 @@
 
 - **Reads:** `processed/features_vN.parquet` from B (columns: see [features README](../features/README.md)).
   Model inputs = columns starting with `f_`. Use `split` for train/val/test, `site_fold` for grouped CV.
-  **Available now:** `ics553/processed/features_v1.parquet` (53,445 site-days, 31 features; split dates provisional).
+  **Current:** `ics553/processed/features_v2.parquet` (414,865 site-days, 31 features; final split train
+  2019-21 / val 2022 / test 2023).
   Read [`docs/data_dictionary.md`](../../../docs/data_dictionary.md) first.
 - **Writes (Drive `models/`):** model files and `predictions_vN.parquet` for D with columns
   `site_id, district, cutoff_ts, split, y, score, model, seed`.
@@ -19,7 +20,12 @@
 | `classical.py` | Logistic regression, random forest, LightGBM |
 | `sequence.py` | GRU (optional 1D-CNN) on windows of hourly features |
 | `train.py` | Train by model name with fixed seeds |
-| `predict.py` | Score val/test → predictions file |
+| `predict.py` | Score the 2023 test split **once** with the saved models (locked: needs `--final`) |
+| `compare.py` | Comparison, cost and train/val tables for every `predictions_*_vN.parquet` (`--split test` for the final table) |
+| `learning_curve.py` | Same validation year, more or less training data |
+
+Neural networks join the same table by saving their predictions in the schema above: see
+[`docs/team_notes/2026-12-10_C_results_table.md`](../../../docs/team_notes/2026-12-10_C_results_table.md).
 
 Metrics and diagnostics live in [`../evaluation/`](../evaluation/README.md).
 
@@ -34,8 +40,9 @@ Metrics and diagnostics live in [`../evaluation/`](../evaluation/README.md).
 
 - [ ] Repo, shared Colab, seed utility, metrics skeleton (Sun)
 - [x] Persistence baselines `prev_day` and `recent` (`baselines.py`, tests: `tests/test_baselines.py`)
-- [ ] Temporal split check; logistic regression; PR-AUC and recall@budget on val (Mon 18:00)
-- [ ] Random forest + LightGBM with simple search on val (Tue 14:00)
+- [x] Logistic regression tuned on val (`python -m outage.models.train logreg`, tests: `tests/test_models.py`): v2 val PR-AUC 0.207 vs persistence 0.191, recall@10 +0.011 [+0.005, +0.018] (selection-biased; final claim on test)
+- [ ] Temporal split check; PR-AUC and recall@budget on val (Mon 18:00)
+- [x] Random forest + LightGBM tuned on val (`python -m outage.models.train rf|lgbm`); all models in one table: `python -m outage.models.compare` → `report/tables/models/val_comparison_v2.csv` (+ `cost_sensitivity_v2.csv`). All three beat persistence on val 2022 (RF PR-AUC 0.225, LightGBM 0.221); v1 results superseded
 - [ ] GRU with weighted loss, early stopping (Tue 20:00)
 - [ ] Decision tree (Gini) derivation; check A's logistic regression derivation (Tue 21:00)
 - [ ] Wednesday 12:00 gate: foundation model go/no-go
