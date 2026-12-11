@@ -6,17 +6,17 @@ We use nLine's GridWatch data for Accra and nearby towns [@nline2026gridwatch], 
 one CSV file per day with one row per sensor reading (power state, voltage, frequency, battery, site and
 district metadata), recorded about every two minutes. The study period, 1 July 2018 to 31 December 2023,
 holds 2,010 daily files and 909 million readings from 1,966 sensors at 447 sites in 21 districts. The network
-grows from 69 sites in 2018 to 197 in 5 districts (2020) and about 440 in 21 districts (2021-2023).
+grows from 69 sites in 2018 to 197 in 5 districts (2020) and about 440 in 21 districts (2021--2023).
 
 Every file was checked against the size listed in nLine's bucket, and the team's shared copy was compared with
-that reference and completed (46 missing days restored). The years were ingested on two machines (2018-2020
-and 2021-2023) by the same code; both manifests record the same fingerprint of the ingest rules, no timestamp
+that reference and completed (46 missing days restored). The years were ingested on two machines (2018--2020
+and 2021--2023) by the same code; both manifests record the same fingerprint of the ingest rules, no timestamp
 failed to parse, and duplicate readings were negligible. Respondent identifiers and site coordinates are
 dropped at ingest and never stored.
 
 ## Pipeline Design
 
-The pipeline has nine stages, each one command (Table \ref{tab:pipeline}). All thresholds and split dates
+The pipeline has seven stages, each one command (Table \ref{tab:pipeline}). All thresholds and split dates
 live in one settings file, and every output carries a metadata file with the settings hash and the git commit
 that produced it, so each number can be traced to its code and settings. Intermediate data are stored as
 Parquet (259 GB of CSV become 6.5 GB). To fit about 125 million five-minute site slots in a 16 GB laptop,
@@ -24,14 +24,14 @@ per-day results are written to disk and summarised in batches of sites, which ch
 
 \begin{table}[t]
 \centering
-\caption{Pipeline Stages and Outputs (2018-2023)}
+\caption{Pipeline Stages and Outputs (2018--2023)}
 \label{tab:pipeline}
 \begin{tabular}{p{0.22\columnwidth}p{0.70\columnwidth}}
 \hline
 \textbf{Stage} & \textbf{What it does / output} \\
 \hline
-Ingest & Keep 11 columns, fix types, drop personal data; one Parquet file per day \\
-Clean & Rules R1-R8 applied on read; impossible values set to missing \\
+Ingest & Keep 14 columns (11 per reading, 3 per device-day), fix types, drop personal data; one Parquet file per day \\
+Clean & Rules R1--R8 applied on read; impossible values set to missing \\
 Events & 5-min site slots $\rightarrow$ 99,009 site outage events \\
 Process & Site $\times$ hour panel, 13.1 M rows (coverage, outage minutes, voltage, frequency) \\
 EDA & Tables and figures; signal analysis on training years only \\
@@ -44,9 +44,9 @@ Features & 31 past-only features, truncation test, temporal split: 414,865 rows 
 ## Cleaning
 
 Our rule was that *unusual is not wrong*. Physically impossible values become missing (voltage outside
-0-300 V, 0.011% of readings; frequency outside 45-55 Hz or any frequency while unpowered, 0.25%; battery
-outside 0-100%). Readings whose power flag contradicts their voltage (0.08%) are kept but excluded from
-outage detection. Low voltage (150-200 V, 11.6% of powered readings) is a real grid condition and a candidate
+0--300 V, 0.011% of readings; frequency outside 45--55 Hz or any frequency while unpowered, 0.25%; battery
+outside 0--100%). Readings whose power flag contradicts their voltage (0.08%) are kept but excluded from
+outage detection. Low voltage (150--200 V, 11.6% of powered readings) is a real grid condition and a candidate
 warning signal, so it is kept. Nothing is clipped and no row is deleted. All limits are fixed physical
 values rather than statistics estimated from the data, so cleaning before the split cannot leak information.
 
@@ -63,16 +63,16 @@ for a district-wide definition (at least 30% of a district's sensors off) that w
 The label follows (\ref{eq:label}) in Section\ \ref{sec:problem}. 2018 is excluded: only 216 of 6,660 site-days meet the
 coverage rule and none is positive, because all 2018 sensors ran a firmware version that goes silent instead
 of reporting power loss. Of 547,790 site-days from 2019, 24% are dropped for low coverage and 0.1% as
-censored, leaving 416,273 labelled site-days with 35,209 positives (8.5%; 7.9-9.9% in every year).
+censored, leaving 416,273 labelled site-days with 35,209 positives (8.5%; 7.9--9.9% in every year).
 
 ## Exploratory Findings That Shaped the Features
 
-Outage starts peak at 09-12 h and around 18 h, weekends have about 20% fewer outages, and the rate peaks
+Outage starts peak at 09--12 h and around 18 h, weekends have about 20% fewer outages, and the rate peaks
 every March-May. Outages cluster: after an outage day the next day is positive 19.0% of the time, against 7.3%
 otherwise, in every year, so persistence is the baseline to beat. To keep feature choice away from the
 evaluation years, the signal analysis used only data before 1 January 2022. Within it, the top fifth of
 site-days by the site's own recent outage minutes has a 1.71 times higher positive rate, district outage
-activity 1.40 times and frequency variability 1.32 times, while voltage level and sags are weak (1.0-1.09
+activity 1.40 times and frequency variability 1.32 times, while voltage level and sags are weak (1.0--1.09
 times) despite a shift in mean voltage from about 220 V to 230 V after 2020.
 
 ## Features and Leakage Control
@@ -106,7 +106,7 @@ every split, but six have few training rows (from 13 for Swedru to 613 for Dodow
 \hline
 \textbf{Split} & \textbf{Period} & \textbf{Rows} & \textbf{Pos.} & \textbf{Sites} \\
 \hline
-Train & 2019-2021 & 161,813 & 9.2\% & 441 \\
+Train & 2019--2021 & 161,813 & 9.2\% & 441 \\
 Validation & 2022 & 127,068 & 7.9\% & 441 \\
 Test & 2023 & 125,984 & 8.0\% & 435 \\
 \hline
@@ -117,9 +117,10 @@ Test & 2023 & 125,984 & 8.0\% & 435 \\
 
 Twelve checks (QC-01 to QC-12) are logged with method, result and evidence. Those that bound our results:
 sensors on firmware 26 hide outages at 25 Achimota sites until March 2020, inside training only (QC-06,
-QC-09), and removing those rows does not change validation results (QC-12); every sensor is 2-2.5 times more
+QC-09), and removing those rows does not change validation results (QC-12); every sensor is 2--2.5 times more
 likely to go silent right after an "off" reading, so outage counts are a lower bound (QC-07); weak cellular
-signal does not explain which site-days are dropped, and the Treatment and Control groups keep similar shares
+signal does not explain which site-days are dropped, and the two study groups that nLine assigns to sites in the data
+(Treatment and Control; the study design is not documented in the release) keep similar shares
 (87.3% and 87.9%; QC-08); and each site keeps one location and district throughout, so a prediction maps to
 a fixed place (QC-10, QC-11). Their consequences are discussed in Section\ \ref{sec:limitations}.
 
