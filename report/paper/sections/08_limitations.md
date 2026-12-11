@@ -31,8 +31,9 @@ effective sample size.
 
 *Decision assumptions were not tested with ECG.* The budget of 10 sites a day and the 10:1 cost ratio are
 our assumptions (Section III); we have not tested the list with a planner, nor whether a crew visit shortens
-an outage. Class weighting inflates predicted probabilities (Appendix A), so scores should order sites, not
-be quoted as the chance of an outage, unless recalibrated.
+an outage. The selected models are unweighted and their risks are well calibrated on 2023 (expected
+calibration error 0.009-0.016); a class-weighted variant would inflate them (Appendix A), so calibration
+must be rechecked whenever a model is retrained.
 
 *Licence and privacy.* The GridWatch data are licensed CC BY-NC 4.0 [@nline2026gridwatch]. Operational
 use by a utility would need an agreement with nLine, and site locations, which may coincide with
