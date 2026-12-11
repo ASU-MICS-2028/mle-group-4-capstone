@@ -302,8 +302,9 @@ The split cannot drift, but a model's **scored rows** still can. Risks and the a
 `src/outage/models/compare.py` confirms that every model has exactly one score per site-day, for the same
 (`site_id`, `cutoff_ts`) keys and the same labels as the reference model, and refuses to build the table
 otherwise. Only prediction files of the current features version are loaded, so v1 and v2 results cannot mix.
-One possible addition: the check compares models with each other, so it would not notice rows that *every*
-model missed; comparing the keys with `features_v2` itself would close that gap.
+The reference model is the persistence baseline, which scores every row of `features_v2` with no fitting and
+no filtering. A model that matches the baseline therefore matches the full split, so every model is scored on
+every site-day, for validation and test alike.
 
 ---
 
