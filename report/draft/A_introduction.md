@@ -2,15 +2,15 @@
 
 **Owner:** A · **Reviewers:** all · **Status:** draft 1, 2026-12-10 · Report §1 (rubric A, D)
 
-> The final paragraph of the contributions list needs the headline result from C. Citations marked
-> **[verify]** must be checked against the original paper before submission.
+> The final paragraph of the contributions list needs the headline result from C. All citations were checked
+> against the original sources on 2026-12-11 (see `knowledge/literature/related_work.md`).
 
 Unplanned power outages are a daily cost of doing business and running a household in Accra. Ghana's
 2012-2015 electricity crisis made outages a national issue, and the evidence on their cost is consistent:
 for small and medium manufacturers, cutting outage days from about ten a month to zero could raise
 productivity by about 10 %, and backup generators do not make up the difference (Abeberese, Ackah &
-Asuming, 2021) **[verify]**; Accra households report being willing to pay about 7 % of their income for
-reliable supply (Amoah, Ferrini & Schaafsma, 2019) **[verify]**. The Electricity Company of Ghana (ECG),
+Asuming, 2021); Ghanaian households report being willing to pay about 7 % of their income for
+reliable supply (Amoah, Ferrini & Schaafsma, 2019). The Electricity Company of Ghana (ECG),
 which distributes power in the city, must decide every day where to send a limited number of maintenance
 crews.
 
@@ -56,11 +56,11 @@ review. §8 discusses limitations, §9 states how to reproduce the work, and §1
 
 ## References (this section)
 
-See `report/draft/A_problem_formulation.md` for full entries: Abeberese et al. (2021) **[verify]**; Amoah et
-al. (2019) **[verify]**; Bariya, Hickman & Flaspohler (2023); Klugman et al. (2021); MCC (2024); nLine (2024).
+See `report/draft/A_problem_formulation.md` for full entries: Abeberese et al. (2021); Amoah et
+al. (2019); Bariya, Hickman & Flaspohler (2023); Klugman et al. (2021); MCC (2024); nLine (2024).
 
 ## Open items
 
 - [ ] C: headline test-set result in contribution 4.
-- [ ] Verify the two [verify] citations.
+- [x] Citations verified against the original sources (2026-12-11).
 - [ ] Check section numbers once the report is assembled.
