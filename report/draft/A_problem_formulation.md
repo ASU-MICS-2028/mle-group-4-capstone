@@ -3,9 +3,8 @@
 **Owner:** A · **Reviewer:** C · **Status:** draft 1, 2026-12-10 · Report section 3 (LO1, rubric A)
 
 > Class-balance and per-day numbers come from **features v2** (2019-2023, original split, D-007;
-> `ics553/processed/features_v2.meta.json`, built 2026-12-10). Model results are still to come from C. Citations marked **[verify]** come from
-> abstracts or search snippets and must be checked against the original paper (see
-> `knowledge/literature/related_work.md`).
+> `ics553/processed/features_v2.meta.json`, built 2026-12-10). Model results are still to come from C. All citations were checked
+> against the original sources on 2026-12-11 (see `knowledge/literature/related_work.md`).
 
 ## 3.1 Decision and decision-maker
 
@@ -90,13 +89,17 @@ found prices an ECG crew visit, and the GridWatch publisher reports no monetary 
    8,535 low-voltage transformers (Bariya et al., 2023) and an estimated 2 million grid-connected customers
    (nLine, 2024): of the order of **~230 customers per transformer** (2,000,000 / 8,535; the two figures
    come from different posts, so this is an order of magnitude). A false alarm costs one crew trip.
-2. **Customers value reliability highly.** Accra households were willing to pay about **GHS 67 (~US$17)
-   per month, ~7 % of income,** for reliable supply (Amoah, Ferrini & Schaafsma, 2019) **[verify]**. A World
-   Bank appraisal cited by the IMF puts willingness to pay for reliable grid power at **US$0.15/kWh**
-   against a production cost of US$0.10/kWh (IMF, 2026) **[verify]**.
+2. **Customers value reliability highly.** Ghanaian households were willing to pay about **GHS 67
+   (~US$17) per month, ~7 % of income,** for reliable supply (Amoah, Ferrini & Schaafsma, 2019). The
+   estimate comes from contingent valuation, a survey method that is *"under wide scrutiny"*; the authors
+   test their estimates for hypothetical bias, the gap between willingness to pay and willingness to
+   accept, and income effects, and conclude they are *"robust"*. At the national level, a World Bank
+   programme appraisal puts willingness to pay for reliable grid power at **US$0.15/kWh** against an
+   average production cost of US$0.10/kWh (World Bank, 2024, cited in Crispolti, 2026).
 3. **Firms lose output that backup power does not recover.** For Ghanaian small and medium manufacturers,
    cutting outage days from about ten a month to zero could raise productivity by about **10 %**, and
-   generators did not offset the loss (Abeberese, Ackah & Asuming, 2021) **[verify]**.
+   generators did not insulate firms from the loss (Abeberese, Ackah & Asuming, 2021; 885 firms in Accra,
+   Tema, Kumasi and Sekondi-Takoradi, 2012-2015 rationing).
 
 ### What the ratio changes, and what it does not
 
@@ -122,19 +125,24 @@ do (§ Limitations).
 
 - [x] Class balance and per-day numbers refreshed from features v2 (2026-12-10).
 - [ ] Add the final model results (C).
-- [ ] Verify the three [verify] citations from the original papers.
+- [x] Citations verified against the original sources (2026-12-11).
+- [ ] Optional: confirm the 10 % figure in the published Abeberese et al. (2021) text (verified in the
+  authors' 2017 IGC working paper; the published abstract confirms the productivity gain but its visible
+  text does not state the size). The published version notes that shifting product mix reduces the harm:
+  do not claim that no coping strategy helps.
+- [ ] **Final report:** keep the contingent-valuation caveat with the Amoah et al. figure (method under
+  scrutiny; authors' validity tests support the estimate).
 - [ ] C: produce `cost_sensitivity_v2.csv` and confirm D-007.
 - [x] Cross-check wording with the README decision box (README updated to "site", 10/day, original split).
 
 ## References (this section)
 
-- Abeberese, A. B., Ackah, C. G., & Asuming, P. O. (2021). Productivity losses and firm responses to
-  electricity shortages: Evidence from Ghana. *The World Bank Economic Review*. **[verify]**
-- Amoah, A., Ferrini, S., & Schaafsma, M. (2019). Electricity outages in Ghana: Are contingent valuation
-  estimates valid? *Energy Policy*. **[verify]**
+- Abeberese, A. B., Ackah, C. G., & Asuming, P. O. (2021). Productivity losses and firm responses to electricity shortages: Evidence from Ghana. *The World Bank Economic Review*, 35(1), 1-18. https://doi.org/10.1093/wber/lhz027
+- Amoah, A., Ferrini, S., & Schaafsma, M. (2019). Electricity outages in Ghana: Are contingent valuation estimates valid? *Energy Policy*, 135, 110996. https://doi.org/10.1016/j.enpol.2019.110996
+- Crispolti, V. (2026). *Ghana's energy sector: From fiscal vulnerability to a platform for sustained growth* (IMF Selected Issues Paper No. SIP/2026/086). International Monetary Fund. https://doi.org/10.5089/9798229056366.018
 - Bariya, M., Hickman, M., & Flaspohler, G. (2023, January 11). *Estimating SAIDI.* nLine blog.
   https://blog.nline.io/estimating-saidi
-- International Monetary Fund. (2026). *Ghana: Selected Issues.* IMF Selected Issues Paper. **[verify]**
+- World Bank. (2024). *Ghana Energy Sector Recovery Program: Program appraisal document* (Report No. PAD4401). Cited in Crispolti (2026); not consulted directly.
 - Klugman, N., Adkins, J., Paszkiewicz, E., Hickman, M. G., Podolsky, M., Taneja, J., & Dutta, P. (2021).
   Watching the grid: Utility-independent measurements of electricity reliability in Accra, Ghana. In
   *Proceedings of the 20th International Conference on Information Processing in Sensor Networks (IPSN '21)*
