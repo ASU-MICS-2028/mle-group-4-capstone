@@ -2,20 +2,19 @@
 
 Notebooks **show** results; reusable logic lives in `src/outage/` and is imported.
 
-## Naming
+## Notebooks
 
-`<Member><NN>_<topic>.ipynb`, e.g. `B01_schema_and_quality.ipynb`, `C01_baselines.ipynb`, `D01_fairness.ipynb`.
+| Notebook | Data | Purpose |
+|---|---|---|
+| `GridWatch_V2_Master_Experiments.ipynb` | `features_v2` (2019-2023) | **The neural and pretrained-model results in the paper:** MLP, GRU, LSTM and 1D-CNN (three seeds each, weighted and unweighted loss), window, feature and training-history ablations, zero-shot Chronos, fairness and coverage checks. Run in Colab with a GPU (about 42 min of training) |
+| `DL_00_GridWatch_Data_Inspection_v2.ipynb` | `features_v1` | Earlier run: data inspection for the neural models |
+| `DL_01_GridWatch_Preprocessing.ipynb` | `features_v1` | Earlier run: preprocessing and sequence construction |
+| `DL_02_GridWatch_Training.ipynb` | `features_v1` | Earlier run: training on validation |
+| `DL_03_GridWatch_Final_Evaluation_v2.ipynb` | `features_v1` | Earlier run: final evaluation of three-seed ensembles |
+| `DL_04_GridWatch_Foundation_Models.ipynb` | `features_v1` | Earlier run: zero-shot foundation models |
 
-## Planned notebooks
-
-| Notebook | Owner | Step | Purpose |
-|---|---|---|---|
-| `B00_colab_setup.ipynb` | B | 1 | Mount Drive, clone repo, `pip install -e .`, check paths |
-| `B01_schema_and_quality.ipynb` | B | 2-5 | Look at raw files, schema, cleaning and quality report |
-| `B02_eda_outages.ipynb` | B | 6 | Coverage, outage patterns, label sensitivity + written findings |
-| `B03_label_and_features.ipynb` | B | 7-9 | Class balance, feature sanity checks, handoff summary |
-| `C01_…` | C | | Model comparison, diagnostics |
-| `D01_…` | D | | Fairness analysis |
+The classical models, baselines, test scoring and fairness analysis are scripts in `src/outage/`, not
+notebooks; see "Reproduce end to end" in the main README.
 
 ## Rules
 

@@ -25,10 +25,10 @@ approval of, the instructor) · **Execution plan:** `ICS553_Capstone_Execution_P
 
 | Role | Member | Owns | Main folders | Review partner |
 |---|---|---|---|---|
-| A · Problem lead | _name_ | Framing, cost matrix, related work, report, slides 1 & 6 | [`report/`](report/), [`knowledge/literature/`](knowledge/literature/) | C |
-| B · Data lead | _name_ | Data pipeline, preprocessing, EDA, labels, features, Datasheet, repo | [`src/outage/data/`](src/outage/data/), [`src/outage/eda/`](src/outage/eda/), [`src/outage/features/`](src/outage/features/), [`data/`](data/) | D |
-| C · Modelling lead | _name_ | Splits usage, models, validation, diagnostics, derivations | [`src/outage/models/`](src/outage/models/), [`src/outage/evaluation/`](src/outage/evaluation/) | A |
-| D · Ethics & comms lead | _name_ | Fairness, Model Card, regulation, app, slides | [`src/outage/fairness/`](src/outage/fairness/), [`app/`](app/), [`docs/`](docs/) | B |
+| A · Problem lead | Henry Olletey | Framing, cost matrix, related work, report, slides 1 & 6 | [`report/`](report/), [`knowledge/literature/`](knowledge/literature/) | C |
+| B · Data lead | Isaac Amoah | Data pipeline, preprocessing, EDA, labels, features, Datasheet, repo | [`src/outage/data/`](src/outage/data/), [`src/outage/eda/`](src/outage/eda/), [`src/outage/features/`](src/outage/features/), [`data/`](data/) | D |
+| C · Modelling lead | Micheal Boadi | Splits usage, models, validation, diagnostics, derivations | [`src/outage/models/`](src/outage/models/), [`src/outage/evaluation/`](src/outage/evaluation/) | A |
+| D · Ethics & comms lead | Elise Kennedy-Angbo | Fairness, Model Card, regulation, app, slides | [`src/outage/fairness/`](src/outage/fairness/), [`app/`](app/), [`docs/`](docs/) | B |
 
 Every folder has a `README.md` with its owner, inputs and outputs, how to run it, and a task checklist.
 
@@ -41,14 +41,14 @@ Every folder has a `README.md` with its owner, inputs and outputs, how to run it
 │   ├── data/            # B: ingest → clean → outage events → hourly panel
 │   ├── eda/             # B: coverage, outage patterns, label sensitivity
 │   ├── features/        # B: labels, past-only features, splits
-│   ├── models/          # C: baselines, logistic regression, RF, LightGBM, GRU
+│   ├── models/          # C: baselines, logistic regression, RF, LightGBM, comparison, locked test scoring
 │   ├── evaluation/      # C: metrics, bootstrap CIs, diagnostics
 │   └── fairness/        # D: groups, disaggregated metrics, mitigation
 ├── app/                 # D: Streamlit app
-├── notebooks/           # analysis notebooks, owner-prefixed (B01_, C01_, D01_)
-├── tests/               # leakage, label, split and cleaning tests
+├── notebooks/           # neural-network and pretrained-model experiments (Colab)
+├── tests/               # 128 tests: ingest, cleaning, events, labels, leakage, splits, metrics, models, fairness, app
 ├── docs/                # Datasheet, Model Card, data dictionary, contributions
-├── report/              # A: report draft, figures, tables
+├── report/              # paper/ (final IEEE paper), slides/, figures/, tables/, draft/
 ├── data/                # local data folder (gitignored except README)
 ├── knowledge/           # what we know: domain, dataset, methods, literature, decisions
 └── learnings/           # what we learned: running log, retrospectives
@@ -148,14 +148,45 @@ os.environ["OUTAGE_MODELS"] = "/content/drive/MyDrive/ics553/models"
 | 7 | Labels (definition v1: 416,273 site-days, 8.5 % positive) | B | ✅ |
 | 8 | Features + leakage tests (31 features, truncation test PASS) | B | ✅ |
 | 9 | Splits final (train 2019-21 / val 2022 / test 2023) + `features_v2` handoff | B → C, D | ✅ |
+| 10 | Baselines, logistic regression, random forest, LightGBM; tuned on 2022 | C | ✅ |
+| 11 | Neural and pretrained models (MLP, GRU, LSTM, 1D-CNN, Chronos), `notebooks/` | C | ✅ |
+| 12 | 2023 test scored once (guarded) + final comparison | A | ✅ |
+| 13 | Fairness: groups, disaggregated results, proxy checks, mitigation | D (built by A) | ✅ |
+| 14 | Streamlit app, paper, slides, Datasheet, Model Card | D, A | ✅ |
 
 Legend: ⬜ not started · 🟨 in progress · ✅ done. Details in [PROGRESS.md](PROGRESS.md).
 
+## Reproduce end to end
+
+After the setup above (`python -m outage.pipeline check` passes), run the steps in order. Each writes the
+files the next one reads; every output has a `.meta.json` with the settings hash and git commit.
+
+| # | Step | Command | Reads → writes | Time |
+|---|---|---|---|---|
+| 1 | Data pipeline: ingest, clean, outage events, hourly panel, EDA, labels, features and splits | `python -m outage.pipeline data` (or one stage at a time: `ingest`, `clean`, `events`, `process`, `eda`, `labels`, `features`; `--source NAME` to ingest one raw source) | raw CSVs → `data/interim/`, `features_v2.parquet` | about 1 h after ingest (ingest itself: hours, 259 GB) |
+| 2 | Persistence baselines | `python -m outage.models.baselines` | features → `predictions_baseline_v2.parquet` | seconds |
+| 3 | Classical models, tuned on 2022 | `python -m outage.models.train logreg`, then `rf`, then `lgbm` | features → model files + validation predictions | about 35 min on a laptop |
+| 4 | Validation comparison, cost tables | `python -m outage.models.compare` | predictions → `report/tables/models/` | minutes |
+| 5 | Diagnostics and learning curve | `python -m outage.evaluation.diagnostics`, `python -m outage.models.learning_curve` | → `report/figures/models/`, `report/tables/models/` | minutes |
+| 6 | **2023 test, once** | `python -m outage.models.predict --final`, then `python -m outage.models.compare --split test` | saved models → test predictions, `test_comparison_v2.csv` | minutes |
+| 7 | Fairness review | `python -m outage.fairness.run` | predictions + device-day tables → `report/tables/fairness/` | seconds |
+| 8 | App (deployment artefact) | `streamlit run app/streamlit_app.py`, then open <http://localhost:8501> | predictions (or built-in demo data) | — |
+| 9 | Paper | `bash report/paper/build.sh` (needs pandoc and tectonic) | `report/paper/sections/` → `report/paper/paper.pdf` | seconds |
+| 10 | Neural and pretrained models (the paper's results) | Run `notebooks/GridWatch_V2_Master_Experiments.ipynb` in Colab with a GPU | `features_v2` from Drive → result tables and figures in the notebook | about 42 min of GPU training |
+
+**Step 6 is locked.** The test year is scored once: the first run is recorded in
+`evidence/step10_test/test_scoring_record.json`, and a second run is refused unless `--rescore-reason "..."`
+is given; every attempt is logged. Do not rerun it to reproduce the results: steps 2-5 reproduce the
+validation tables, and the committed test tables are the once-only result.
+
 ## Reproducibility
 
-- Seeds fixed (`params.yaml: seed`), requirements pinned, no raw data or secrets committed.
+- Seeds fixed (`params.yaml: seed`; three-seed ensembles for the neural networks), requirements pinned, no raw
+  data or secrets committed.
 - Every artefact has a `.meta.json` recording the git commit and parameters that produced it.
-- Clean-machine test: a new Colab session reproduces the main results table from this README alone.
+- Tests: `python -m pytest` (128 tests).
+- Clean-machine test: a fresh clone on a Windows laptop, set up from `requirements.txt` and this README only,
+  re-trained the classical models from `features_v2` and reproduced the validation comparison table exactly.
 
 ## Licence and citation
 

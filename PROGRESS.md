@@ -73,7 +73,7 @@ _Last updated: 2026-12-10 23:30 by C (C rows and C handoffs only)_
 - ✅ Random forest + LightGBM (tuned on validation only; v2; PR #12)
 - ✅ Review fixes from A on #4/#5/#10 (voltage log-transform bug, select_by, NaN handling, RF importance names, …; PR #12)
 - ✅ Cost sensitivity 5:1/10:1/20:1 (`cost_sensitivity_v2.csv`) + learning curve, little vs more data (`learning_curve_v2.csv`)
-- 🟨 GRU / MLP / LSTM / 1D-CNN + Chronos: rerun on v2 by 1realMicheal (`GridWatch_V2_Master_Experiments (1).ipynb`, 10 Dec; budget 10 % of sites, test opened = exploratory); rerun on v2 and score with `outage.evaluation.metrics` for one table (note in `docs/team_notes/2026-12-10_C_results_table.md`)
+- 🟨 GRU / MLP / LSTM / 1D-CNN + Chronos: rerun on v2 by 1realMicheal (`notebooks/GridWatch_V2_Master_Experiments.ipynb`, 10 Dec; budget 10 % of sites, test opened = exploratory); rerun on v2 and score with `outage.evaluation.metrics` for one table (note in `docs/team_notes/2026-12-10_C_results_table.md`)
 - ✅ Decision tree derivation (Appendix C1) · 🟨 check A's LR derivation (PR #11)
 - ⬜ Wednesday 12:00 gate: foundation model go/no-go (Chronos kept as exploratory extension?)
 - 🟨 v2 predictions + model files on Drive for D; final test predictions after model choice
