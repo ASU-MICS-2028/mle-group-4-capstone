@@ -4,8 +4,8 @@ All code, settings and documentation are in the project repository; data are not
 and size reasons.
 
 *Data.* The 2,010 daily GridWatch files (July 2018 to December 2023, about 259 GB) are published by nLine
-under CC BY-NC 4.0 in a public cloud bucket [@nline2026gridwatch] and were accessed on 7-9 December 2026.
-Every file was checked against the size listed in the bucket, and both ingest runs (2018-2020 and 2021-2023)
+under CC BY-NC 4.0 in a public cloud bucket [@nline2026gridwatch] and were accessed on 7--9 December 2026.
+Every file was checked against the size listed in the bucket, and both ingest runs (2018--2020 and 2021--2023)
 record the same fingerprint of the ingest rules. Respondent identifiers and site coordinates are dropped at
 ingest and appear in no shared or committed file.
 
