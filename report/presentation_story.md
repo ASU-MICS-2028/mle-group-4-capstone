@@ -56,8 +56,9 @@ instead of customer phone calls.*
   (146,862 negatives ÷ 14,951 positives), so both groups carry equal weight in training.
 - **The link:** 9.8 is almost exactly the **10:1 cost ratio** (slot 1/report §3.5). The weighted model is
   roughly trained for the cost of our errors.
-- **The catch:** weighting inflates the probabilities. A site scored "40 %" is not really 40 %. Fine for
-  ranking the top 10; not for quoting risk to a planner. That is why we also report calibration.
+- **The catch, and why it doesn't bite:** weighting would inflate the probabilities (a "40 %" would not be
+  40 %). Validation chose the **unweighted** models, and their risks are well calibrated on 2023 (ECE
+  0.009-0.016), so a planner can read a score as a risk.
 - If no model beats persistence on v2, say so plainly: it is a finding, not a failure.
 
 ## Slot 4 · Ethics, fairness, regulation (D, 3 min)
@@ -76,16 +77,16 @@ instead of customer phone calls.*
 
 **On the slide**
 - The app: today's **10 alerted sites**, summarised by district.
-- How to read it: a **ranking**, not a probability of outage.
+- How to read it: a ranked list; each score is a calibrated chance of an outage at that site.
 
 **Speaker notes**
-- Read the list top-down; the score orders sites, it is not a calibrated risk (see slot 3 "catch").
+- Read the list top-down; scores are calibrated on 2023 (see slot 3), for monitored sites only.
 - Limitations: outage counts are a lower bound; firmware 26 in early data; sites not a random sample.
 
 ## Slot 6 · Next steps and contributions (A, 1 min)
 
 **On the slide**
-- Next: link sites to ECG transformer/feeder records; recalibrate probabilities; test with a planner.
+- Next: link sites to ECG transformer/feeder records; monitor and retrain yearly; test with a planner.
 - Contributions: one line per member.
 
 **Speaker notes**
@@ -102,5 +103,5 @@ instead of customer phone calls.*
 | Does the cost ratio change the alerts? | No. With a fixed budget the planner always gets the top 10. The ratio only changes the reported expected cost. |
 | Why not accuracy? | 91 % accuracy by always saying "no outage". |
 | Why is recall@10 so low? | Half of a typical day's outages is the ceiling with 10 alerts. |
-| Can you trust the probabilities? | Not as risks, after class weighting; we use them to rank and report calibration error. |
+| Can you trust the probabilities? | Yes, on 2023: the chosen models are unweighted and their calibration error is 0.009-0.016. Class weighting would have inflated them, which is why we check. |
 | What is a site, physically? | 2-3 sensors under roughly one transformer, one fixed location, recorded to 10 m (Klugman et al. 2021; QC-10). |

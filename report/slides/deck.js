@@ -178,7 +178,7 @@ pres.addSection({ title: "Opening" });
   notes(s, P.henry, "20 seconds",
     "Here is our plan. I will set out the problem and the exact question we predict. Isaac explains the data and how we kept the test year sealed. " +
     "Elise presents the models and results, Micheal the neural networks and our honest limits, and then Elise shows the app live before I close.\n\n" +
-    "RUNNING ORDER (about 13 minutes): Henry slides 1-4 · Isaac 5-6 · Elise 7-9 · Micheal 10-12 · Elise 13 (demo) · Henry 14-17 (conclusion, AI declaration, questions, thank you).\n" +
+    "RUNNING ORDER (about 13 minutes): Henry slides 1-4 · Isaac 5-6 · Elise 7-9 · Micheal 10-12 · Elise 13 (demo) · Henry 14-18 (conclusion, who did what, AI declaration, questions, thank you).\n" +
     "Q&A: questions are for the whole team; anyone can answer.");
 }
 
@@ -608,6 +608,32 @@ pres.addSection({ title: "Demo and close" });
     "Three: fairness needs watching, because some districts are served worse than by the rule. " +
     "For a utility, the next steps are to link our sites to ECG's own equipment records, pilot the list with real planners, and keep monitoring as the grid changes. " +
     "Like Sankofa: we went back to the past to prepare for tomorrow. Before your questions, one note on how we used AI.");
+}
+
+// ===================== 14b. Who did what (brief §8, slot 6: contributions) =====================
+{
+  const s = slide("Who did what", "Every member owns a part of the system, and can explain the whole", "Demo and close");
+  const people = [
+    ["A", P.henry, "Problem lead", "The decision, label and cost matrix; raw data and quality checks; final 2023 test scoring; report assembly"],
+    ["B", P.isaac, "Data lead", "Data pipeline: ingest, cleaning, outage events, labels and leakage-tested features; Datasheet"],
+    ["C", P.micheal, "Modelling lead", "Model design; neural networks (MLP, GRU, LSTM, CNN) and foundation-model experiments"],
+    ["D", P.elise, "Ethics & communication", "Planner app; fairness review; evaluation code and classical models (modelling support)"],
+  ];
+  const W = 2.9, G = 0.17;
+  people.forEach(([role, name, title, did], i) => {
+    const x = 0.6 + i * (W + G);
+    card(s, x, 1.95, W, 3.35, `who_${i}`);
+    badge(s, x + 0.25, 2.2, 0.6, role, RED, CARD, 18, `who_b_${i}`);
+    text(s, name, { x: x + 0.25, y: 3.0, w: W - 0.5, h: 0.65, fontSize: 17, bold: true });
+    text(s, title, { x: x + 0.25, y: 3.65, w: W - 0.5, h: 0.35, fontSize: 13, bold: true, color: RED });
+    text(s, did, { x: x + 0.25, y: 4.1, w: W - 0.5, h: 1.6, fontSize: 13, color: MUTED });
+  });
+  footnote(s, "Contribution statements (half a page each): docs/contributions/ in the repository");
+  notes(s, P.henry, "20 seconds",
+    "One line each on who did what, as the brief asks. I framed the problem, the label and the cost of errors, checked the raw data, " +
+    "and ran the final test once. Isaac built the data pipeline, Micheal led the modelling and the neural networks, and Elise built the " +
+    "app, led the fairness review and supported the modelling with the evaluation code and classical models. " +
+    "Each of us can explain the whole system, so please direct any question to any of us.");
 }
 
 // ===================== 15. AI declaration =====================

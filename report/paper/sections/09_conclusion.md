@@ -9,9 +9,10 @@ every cost ratio we considered. The improvement is modest: about 3 in 10 daily a
 
 The data shape what these results can claim. Sensors fall silent when power is lost, so outage counts are a
 lower bound, and the instrumented sites were placed for an impact evaluation rather than to represent the
-grid. The ranked list is therefore best used to order inspections among monitored sites, not to estimate the
-probability of an outage or to generalise to the whole city.
+grid. The predicted risks are well calibrated on the test year, so a planner can read a score as the chance
+of an outage at that site, but neither the risks nor the ranking should be generalised to the whole city.
 
 Three steps would make the list more useful to a utility: linking sites to ECG transformer and feeder records,
-so that alerts map to assets and upstream faults; recalibrating scores so that they can be read as risks; and
-testing the list with planners to measure whether earlier crew visits shorten outages.
+so that alerts map to assets and upstream faults; monitoring calibration and performance as the grid changes,
+with yearly retraining; and testing the list with planners to measure whether earlier crew visits shorten
+outages.
