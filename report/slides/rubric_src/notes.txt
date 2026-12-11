@@ -1,0 +1,20 @@
+PRESENTER: Henry Olletey (opens the talk, about 45 seconds)
+
+"Good morning. Before we start, here is how this talk maps to the two criteria we are graded on, so you can hold us to it.
+
+On presentation, worth 10 points, we tell one story in order: the problem, the data, the models, the results, the limits, and then a live demo. Four of us will speak, about three minutes each, and Elise will run the demo.
+
+On technical understanding, worth 20 points: I set out the task. Each morning at 06:00 we predict, for every sensor site, whether an outage of 60 minutes or more will start in the next 24 hours, and a utility planner gets 10 crew alerts a day. Isaac then explains the data and how we kept the test year, 2023, sealed until the very end. Elise presents the classical models and the results: every model beats the simple 'recent outages' rule on 2023. Micheal presents the neural networks and our honest limits: about 9 in 10 outages are still missed, some districts are served worse than others, and we show locations at district level only.
+
+The symbol on the right is Sankofa: 'go back and fetch it'. That is exactly what our model does. It learns from past outages to warn about the next ones.
+
+For questions, we will pass each one to the person who built that part. Isaac, over to you."
+
+RUNNING ORDER (about 12 minutes plus Q&A; confirm in the group chat)
+1. Henry Olletey: this slide, problem, decision and ML task (about 2.5 min)
+2. Isaac Amoah: data, label, features, time split, leakage checks (about 2.5 min)
+3. Elise Kennedy-Angbo: classical models, validation, 2023 results vs baseline, cost; then the live app demo (about 4 min)
+4. Micheal Boadi: neural networks, limitations, fairness and ethics (about 2.5 min)
+5. Henry Olletey: one-line conclusion and hand to Q&A (about 0.5 min)
+
+Q&A routing: framing, cost and paper go to Henry; data, labels and leakage to Isaac; classical models, metrics and the app to Elise; neural networks and coverage fairness to Micheal.
