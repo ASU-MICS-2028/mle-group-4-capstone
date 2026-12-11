@@ -7,7 +7,8 @@ and helped check references against publisher and registry records. ChatGPT (Ope
 experiments with planning, notebook drafting, debugging and interpretation.
 
 Every AI-drafted text was checked against the result tables and revised before inclusion, and every number
-in the paper comes from code the team ran. Each use is listed, with what the member
+in the paper comes from code the team ran. All design decisions, analysis and writing were reviewed and owned
+by the team. Each use is listed, with what the member
 checked or changed, in the AI-use log in our repository.
 
 Code ran on our own machines. The tools saw code, data schemas, aggregate outputs and a few rows of

@@ -74,7 +74,7 @@ for every model and amount of data: extra years improve the ranking more than th
 
 ## Agreement with the Neural Experiments
 
-Michael's neural experiments (Section\ \ref{sec:methods}) are not in Table\ \ref{tab:test}: they score a
+Micheal's neural experiments (Section\ \ref{sec:methods}) are not in Table\ \ref{tab:test}: they score a
 smaller set of site-days, use an alert budget of 10\% of sites a day (about 35) rather than 10, and their
 test year was opened before selection was final. Their direction agrees with ours. The selected MLP reaches
 a test average precision of 0.169 (95\% interval 0.154--0.189) against 0.094 for yesterday's-outage
