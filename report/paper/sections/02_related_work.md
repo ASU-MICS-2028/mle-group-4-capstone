@@ -15,7 +15,7 @@ and precision and recall within the daily alert budget, not accuracy or ROC-AUC.
 *Validation for time-dependent data.* Cerqueira et al. [@cerqueira2020evaluating] compare cross-validation,
 holdout and prequential estimates on 174 real time series and find that, for non-stationary series, "the most
 accurate estimates are produced by out-of-sample methods". Our data contain known shifts (the 2020 lockdown,
-a change in voltage levels after 2020, a growing network), so we use a temporal holdout: train on 2019-2021,
+a change in voltage levels after 2020, a growing network), so we use a temporal holdout: train on 2019--2021,
 select on 2022 and test once on 2023, rather than random cross-validation. Our single test year is one
 holdout rather than the repeated holdout they recommend, which we note in Section\ \ref{sec:limitations}.
 
