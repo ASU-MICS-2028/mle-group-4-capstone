@@ -129,7 +129,6 @@ const chartText = {
   catAxisTitleFontFace: "+mn-lt", valAxisTitleFontFace: "+mn-lt", dataLabelColor: INK, dataLabelFontSize: 11,
   legendColor: MUTED, legendFontSize: 12, catGridLine: { style: "none" }, valGridLine: { color: GRID, size: 0.75 },
 };
-const notes = (s, who, minutes, body) => s.addNotes(`PRESENTER: ${who} (about ${minutes})\n\n${body}`);
 
 // ===================== 1. Cover =====================
 pres.addSection({ title: "Opening" });
@@ -150,10 +149,6 @@ pres.addSection({ title: "Opening" });
     { text: "Sankofa", options: { bold: true, color: RED, fontSize: 18, breakLine: true } },
     { text: "“Go back and fetch it.” Learning from the past to prepare for what comes next.", options: { italic: true, color: MUTED, fontSize: 13 } },
   ], { x: 9.3, y: 4.7, w: 3.5, h: 1.2, align: "center" });
-  notes(s, P.henry, "20 seconds",
-    "Good morning. We are Group 4: Henry, Isaac, Elise and Micheal. Our question is simple: which places in Accra " +
-    "will lose power tomorrow, and can a machine learning model warn a utility planner in time to send crews? " +
-    "The symbol is Sankofa, 'go back and fetch it'. It is exactly what our models do: they learn from past outages to warn about the next ones.");
 }
 
 // ===================== 2. Agenda =====================
@@ -175,11 +170,6 @@ pres.addSection({ title: "Opening" });
     text(s, h, { x: x + 0.25, y: 3.05, w: W - 0.5, h: 0.75, fontSize: 17, bold: true, color: ink });
     text(s, b, { x: x + 0.25, y: 3.85, w: W - 0.5, h: 1.6, fontSize: 13, color: mut });
   });
-  notes(s, P.henry, "20 seconds",
-    "Here is our plan. I will set out the problem and the exact question we predict. Isaac explains the data and how we kept the test year sealed. " +
-    "Elise presents the models and results, Micheal the neural networks and our honest limits, and then Elise shows the app live before I close.\n\n" +
-    "RUNNING ORDER (about 13 minutes): Henry slides 1-4 · Isaac 5-6 · Elise 7-10 · Micheal 11-13 · Elise 14 (demo) · Henry 15-19 (conclusion, who did what, AI declaration, questions, thank you).\n" +
-    "Q&A: questions are for the whole team; anyone can answer.");
 }
 
 // ===================== 3. Decision =====================
@@ -229,9 +219,6 @@ pres.addSection({ title: "Problem" });
   text(s, "[1] Amoah, Ferrini & Schaafsma, Energy Policy 135 (2019) · [2] Abeberese, Ackah & Asuming, World Bank Econ. Rev. 35(1) (2021) · " +
           "[3] Klugman et al., IPSN 2021 · [4] nLine (2023, 2024): 8,535 transformers, ~2 M customers",
        { x: 0.6, y: 6.98, w: 9.7, h: 0.42, fontSize: 9, color: MUTED });
-  notes(s, P.henry, "1 minute",
-    "Our user is a maintenance planner at the Electricity Company of Ghana. Every morning at 6 they decide where to send a limited number of crews. " +
-    "We assume they can act on 10 sites a day. On a typical day about 350 sites report and around 20 of them have an outage, so the list has to be selective. And each site on the list is a real place: two or three sensors under roughly one transformer, at one fixed location that has not moved since 2018, so a crew can always find it. The public data has no transformer or feeder numbers, so the list gives the site and its district. Ten to one is an assumption, so here is what it rests on. A wasted visit is our unit: one crew trip. A missed outage counts ten because it hits about 230 customers at once, households value reliable power at about 7% of their income, and firms lose around 10% of productivity, which generators don't recover. We also assume a caught outage costs nothing, which is optimistic, and that every site and every outage costs the same, which is a simplification. Because the ratio is a judgement, we also test five to one and twenty to one, and the models are cheaper at all three. With a fixed list of 10, the ratio doesn't change who is alerted; it changes how much a model saves.");
 }
 
 // ===================== 4. ML task =====================
@@ -257,12 +244,6 @@ pres.addSection({ title: "Problem" });
     text(s, b, { x: x + 0.25, y: 4.25, w: 3.35, h: 2.1, fontSize: 14, color: MUTED });
   });
   footnote(s, `414,865 labelled site-days, 2019–2023 · 31 features · site-days with < 80% of the window observed are dropped`);
-  notes(s, P.henry, "1 minute",
-    "This is the machine learning task. At 6 a.m. on each day, for each sensor site, we ask one yes-or-no question: will a new outage of at least 60 minutes start in the next 24 hours? " +
-    "Everything left of the red line is allowed as input; nothing after 6 a.m. is. " +
-    "Three choices matter. First, we predict per site, not per sensor, because a single sensor going dark is mostly someone unplugging it. " +
-    "Second, outages are rare, about 8.5% of site-days, so accuracy is meaningless; we judge models by how many outages they catch with 10 alerts, and by PR-AUC. " +
-    "Third, every model must beat a free rule: rank sites by their recent outages. Isaac will now show you the data behind this.");
 }
 
 // ===================== 5. Data =====================
@@ -296,13 +277,6 @@ pres.addSection({ title: "Data and validation" });
     text(s, small, { x, y: 5.55, w: 3.85, h: 0.35, fontSize: 13, italic: true, color: MUTED });
   });
   footnote(s, "Data: nLine GridWatch (CC BY-NC 4.0) · 21 districts · pipeline and checks: B's technical report, QC log QC-01 to QC-12");
-  notes(s, P.isaac, "1 minute 15",
-    "Thank you, Henry. Our data come from nLine's GridWatch: small sensors plugged in at homes and businesses that report whether they have power. " +
-    "We processed 909 million readings from almost 2,000 devices, 2018 to 2023, about 260 gigabytes. " +
-    "The pipeline goes left to right: clean the files, decide when a whole site is out, build the daily label, then compute 31 features using only data from before 6 a.m. " +
-    "Three findings shaped the project. When one sensor goes dark, another at the same site still has power nearly 9 times in 10. That's usually someone unplugging it, so we only count an outage when the whole site goes dark. " +
-    "We drop site-days with poor coverage, which removes 24% of them, unevenly by district. " +
-    "And one firmware version stopped reporting instead of recording an outage, so our outage counts are a lower bound.");
 }
 
 // ===================== 6. How we tested =====================
@@ -346,12 +320,6 @@ pres.addSection({ title: "Data and validation" });
   text(s, [{ text: "3  Scored by: ", options: { bold: true } },
            { text: "outages caught with 10 alerts a day, plus PR-AUC for the whole ranking" }],
        { x: 7.5, y: 6.05, w: 5.0, h: 0.6, fontSize: 14, valign: "middle" });
-  notes(s, P.isaac, "1 minute 15",
-    "This is how we kept the comparison honest. Time only moves forward: models learn from 2019 to 2021, we choose their settings on 2022, " +
-    "and 2023 was locked away and scored exactly once, at the very end, with a guard in the code that refuses a second run. " +
-    "There is a one-day gap between the periods, every feature uses only data from before 6 a.m., and an automated test checks that. " +
-    "On the right are the five contenders: two free rules and three learned models. Every one gets the same rows and the same scoring. " +
-    "Elise will now show you the models and what they achieved.");
 }
 
 // ===================== 7. Models =====================
@@ -375,12 +343,6 @@ pres.addSection({ title: "Models and results" });
   text(s, "More data, better ranking", { x: 6.85, y: 4.7, w: 5.6, h: 0.35, fontSize: 16, bold: true });
   text(s, "With a quarter of the 2021 sites (the size of our first dataset), logistic regression and random forest already beat the rule; LightGBM needed more data. The bigger, newer dataset is what turned 'no clear gain' into a gain.",
        { x: 6.85, y: 5.08, w: 5.6, h: 1.3, fontSize: 13, color: MUTED });
-  notes(s, P.elise, "1 minute",
-    "Thank you, Isaac. We trained three models, from simple to flexible. Logistic regression is a weighted sum of the features; we kept it strongly regularised " +
-    "and did not re-weight the classes, so its scores stay honest probabilities. Random forest averages 400 shallow trees; LightGBM adds small trees one at a time. " +
-    "We kept the trees small on purpose: on our first, smaller dataset the flexible models memorised the training years. " +
-    "Each model was tuned on 2022 by one rule: which setting catches the most outages with 10 alerts. " +
-    "The chart on the right is our learning curve: with more training data the ranking improves, and LightGBM benefits most.");
 }
 
 // ===================== 8. Results =====================
@@ -414,13 +376,6 @@ pres.addSection({ title: "Models and results" });
        `95% CI ${sgn(100 * d.lo)} to ${sgn(100 * d.hi)} pts; all three models beat it`, "stat_diff");
   stat(5.25, `${hits(T(best))} in 10`, "alerts hit a real outage (2023)",
        `rule: ${hits(rule)} in 10; random pick: ${(num(splits.test.pos_rate) * 10).toFixed(1)} in 10`, "stat_hits");
-  notes(s, P.elise, "1 minute 15",
-    "Here is the result. The chart shows, for every crew budget, the share of outages each method would have warned about in 2022, the year we used for choices. " +
-    `The cards on the right are the real exam: 2023, scored once. With 10 alerts a day, ${LABEL[best]} catches ${pct(num(T(best).recall_at_10))} of outages, ` +
-    `against ${pct(num(rule.recall_at_10))} for the recent-outages rule, and the 95% interval is above zero for all three models. ` +
-    `Put simply: of every 10 sites we flag, about ${hits(T(best))} really have an outage, against ${hits(rule)} for the rule and under 1 for a random pick. ` +
-    "The three models are tied with each other; even the simplest gets most of the gain. " +
-    "Honestly, the gain is modest, and most outages are still missed. We come back to that.");
 }
 
 // ===================== 8b. What 10 alerts a day look like (false positives vs false negatives) =====================
@@ -467,13 +422,6 @@ pres.addSection({ title: "Models and results" });
     text(s, b, { x: 8.5, y: y + 0.5, w: 4.0, h: 0.8, fontSize: 12, color: MUTED });
   });
   footnote(s, "Daily averages over the 2023 test year (363 days), best model; costs per day with c(FP) = 1, c(FN) = 10. Source: report/tables/models/");
-  notes(s, P.elise, "45 seconds",
-    "Before we put money on it, here is what those 10 alerts look like on a typical day in 2023. " +
-    `About ${Math.round(sitesDay)} sites are scored and about ${Math.round(posDay)} have an outage. Of our 10 alerts, about ${tp.toFixed(0)} hit a real outage: those are the true positives, where a crew is already nearby. ` +
-    `The other ${fp.toFixed(0)} or so are false positives, wasted visits, which cost one unit each. The roughly ${Math.round(fn)} outages we did not flag are false negatives, and each costs ten. ` +
-    "So missed outages dominate the bill, mostly because 10 crews cannot cover " + Math.round(posDay) + " outages: that limit is set by the budget, not the model. " +
-    "The model's job is to make the 10 count. Every extra correct alert is worth eleven units, because it removes a wasted visit and a missed outage at the same time. " +
-    "That is exactly where the saving on the next slide comes from.");
 }
 
 // ===================== 9. Cost and calibration =====================
@@ -499,13 +447,6 @@ pres.addSection({ title: "Models and results" });
   const eces = LEARNED.map((m) => num(T(m).ece));
   stat(5.3, `${Math.min(...eces).toFixed(3)}–${Math.max(...eces).toFixed(3)}`, "calibration error on 2023 (0 = perfect)",
        "a 5% score means about a 5% chance, at monitored sites", "stat_ece");
-  notes(s, P.elise, "45 seconds",
-    "What does that gain mean in practice? We give every mistake a cost: a wasted visit costs 1, a missed outage costs 5, 10 or 20, because we do not know the true price. " +
-    "We add up those costs for each day. Each bar is the rule's daily cost minus the model's, so zero would mean no better than the rule. " +
-    "Every bar is above zero: every model is cheaper than the rule, however we price a miss, and every interval is above zero. " +
-    `Put plainly, with the same 10 crews the best model catches one extra outage about every ${Math.round(1 / extraHitsPerDay)} days. ` +
-    "And the probabilities can be trusted: on 2023, when the model says 5%, it happens about 5% of the time. " +
-    "That is why our app can show risk as a percentage. Micheal will now show whether neural networks do better.");
 }
 
 // ===================== 10. Neural networks =====================
@@ -531,13 +472,6 @@ pres.addSection({ title: "Models and results" });
     text(s, b, { x: 7.8, y: y + 0.36, w: 4.9, h: 0.75, fontSize: 13, color: MUTED });
   });
   footnote(s, "Not comparable to slide 8: 116,153 of 125,984 test rows (sequences need 3+ days), test opened before selection was frozen. Source: Micheal's handover report.");
-  notes(s, P.micheal, "1 minute 15",
-    "Thank you, Elise. I tested whether neural networks do better: a multilayer perceptron, recurrent GRU and LSTM networks that read several days of history, a 1D convolutional network, " +
-    "and pretrained time-series models called Chronos. " +
-    "The answer is no. All four networks land within about one hundredth of each other and of logistic regression, and the differences are inside the noise. " +
-    "Two findings agree with Elise's: more years of training data help, and recent outage history carries most of the signal. " +
-    "Longer windows help a little, but they force us to drop sites with patchy sensors, which matters for fairness. " +
-    "One caveat: my test rows and alert budget differ from the main table, and the test year was opened early, so treat these 2023 numbers as exploratory.");
 }
 
 // ===================== 11. Fairness =====================
@@ -571,12 +505,6 @@ pres.addSection({ title: "Limits and ethics" });
     text(s, h, { x: 8.2, y, w: 4.5, h: 0.35, fontSize: 16, bold: true, color: c });
     text(s, b, { x: 8.2, y: y + 0.36, w: 4.5, h: 0.8, fontSize: 13, color: MUTED });
   });
-  notes(s, P.micheal, "1 minute",
-    "A model that is better on average can still be worse for some people. Here is the share of each district's outages that reached the alert list, model in green, rule in gold. " +
-    "The model helps most in Mampong and Makola, where outages follow a pattern. But in Legon, Kwabenya, Kasoa South and Teshie it catches fewer outages than the simple rule. " +
-    "There is also a coverage gap: districts with fewer working sensors lose more days from the data, so they are under-represented. " +
-    "We did not hide this. The app names the weak districts and tells the planner to lean on local knowledge there, and our classical models score every reporting site, even poorly covered ones. " +
-    "District differences here are about the grid and sensor coverage; we have no income data, so we make no claim about income groups.");
 }
 
 // ===================== 12. Limitations & ethics =====================
@@ -596,12 +524,6 @@ pres.addSection({ title: "Limits and ethics" });
     text(s, h, { x: x + 0.25, y: y + 0.2, w: 3.35, h: 0.4, fontSize: 17, bold: true, color: c });
     text(s, b, { x: x + 0.25, y: y + 0.68, w: 3.35, h: 1.4, fontSize: 13, color: MUTED });
   });
-  notes(s, P.micheal, "1 minute",
-    "Our honest limits. First and biggest: about 9 in 10 outages are not on the list, because most outages give no warning in these data. " +
-    "Second, our outage counts are a lower bound, because sensors sometimes go silent during an outage. Third, the sites were placed for an impact study, so they are not a random sample of the grid. " +
-    "Fourth, the grid changes over time, so a deployed model must be monitored and retrained. " +
-    "On ethics: a sensor site may be a participant's home, so the app shows districts and site IDs only, never locations, and no personal data went to any AI tool. " +
-    "The tool supports crew planning; it must never be used to decide who receives power. Elise will now show you the app.");
 }
 
 // ===================== 13. Demo =====================
@@ -630,14 +552,6 @@ pres.addSection({ title: "Demo and close" });
     { text: "Limitations box before any action", options: { bullet: { indent: 14 }, breakLine: true } },
     { text: "No raw data, coordinates or personal data", options: { bullet: { indent: 14 } } },
   ], { x: 8.6, y: 2.8, w: 3.9, h: 3.5, fontSize: 14, color: CARD, paraSpaceAfter: 8, isTextBox: true, margin: 0, valign: "top" });
-  notes(s, P.elise, "2 minutes (live)",
-    "DEMO SCRIPT. Open the app before the talk (streamlit run app/streamlit_app.py) and keep this slide up as a fallback if the app fails.\n" +
-    "1. 'I am the planner. It is 6 a.m.; I pick today's date and my district.'\n" +
-    "2. Point at the risk level, the average chance of an outage, and how many of the 10 crew alerts fall in this district, with the site list.\n" +
-    "3. Scroll to 'How reliable is the crew list?': about 3 in 10 alerts hit a real outage; random picking gets under 1; about 89% of outages are not on the list.\n" +
-    "4. Switch to Makola (a strong spot), then Legon: the note says the model is weaker than the simple rule here, so lean on local knowledge.\n" +
-    "5. Turn on 'Show what actually happened' to reveal which sites lost power.\n" +
-    "Close: 'The app shows its accuracy and its weak spots, and never shows locations.' Hand back to Henry.");
 }
 
 // ===================== 14. Conclusion =====================
@@ -663,12 +577,6 @@ pres.addSection({ title: "Demo and close" });
     text(s, t, { x: x + 0.55, y: 5.2, w: 3.3, h: 0.9, fontSize: 14 });
   });
   s.addImage({ path: SANKOFA, x: 11.6, y: 0.45, w: 1.05, h: 1.03 });
-  notes(s, P.henry, "45 seconds",
-    "To close. One: it works, modestly. On a year no model had seen, every model beat the simple rule, and the probabilities are honest. " +
-    "Two: simple is enough. Logistic regression, forests, boosting and neural networks are tied; recent outage history does most of the work. " +
-    "Three: fairness needs watching, because some districts are served worse than by the rule. " +
-    "For a utility, the next steps are to link our sites to ECG's own equipment records, pilot the list with real planners, and keep monitoring as the grid changes. " +
-    "Like Sankofa: we went back to the past to prepare for tomorrow. Before your questions, one note on how we used AI.");
 }
 
 // ===================== 14b. Who did what (brief §8, slot 6: contributions) =====================
@@ -690,11 +598,6 @@ pres.addSection({ title: "Demo and close" });
     text(s, did, { x: x + 0.25, y: 4.1, w: W - 0.5, h: 1.6, fontSize: 13, color: MUTED });
   });
   footnote(s, "Contribution statements (half a page each): docs/contributions/ in the repository");
-  notes(s, P.henry, "20 seconds",
-    "One line each on who did what, as the brief asks. I framed the problem, the label and the cost of errors, checked the raw data, " +
-    "and ran the final test once. Isaac built the data pipeline, Micheal led the modelling and the neural networks, and Elise built the " +
-    "app, led the fairness review and supported the modelling with the evaluation code and classical models. " +
-    "Each of us can explain the whole system, so please direct any question to any of us.");
 }
 
 // ===================== 15. AI declaration =====================
@@ -722,11 +625,6 @@ pres.addSection({ title: "Demo and close" });
     s.addText(items.map((t, k) => ({ text: t, options: { bullet: { indent: 14 }, breakLine: k < items.length - 1 } })),
               { x: x + 0.25, y: 2.7, w: 3.35, h: 2.6, fontSize: 14, color: MUTED, paraSpaceAfter: 10, isTextBox: true, margin: 0, valign: "top" });
   });
-  notes(s, P.henry, "30 seconds",
-    "A short declaration of how we used AI. We used Claude Code for code, tests, debugging and drafts of the report, the app and these slides, and Micheal used ChatGPT for his neural-network notebook. " +
-    "Every decision that matters was ours, and every output was read, run and checked by the person responsible. " +
-    "We shared code and aggregate results, not the data. There was one slip early on, when a few raw rows were shown to the tool; we recorded it at the time. " +
-    "Everything is declared in full in the AI-use declaration at the end of our paper.");
 }
 
 // ===================== 16. Team and questions =====================
@@ -736,14 +634,6 @@ pres.addSection({ title: "Demo and close" });
   text(s, "Thank you for listening. We welcome your questions.", { x: 0.6, y: 4.5, w: 12.13, h: 0.5, fontSize: 22, align: "center" });
   text(s, "Code, data pipeline, report and app: github.com/ASU-MICS-2028/mle-group-4-capstone · Data: nLine GridWatch, CC BY-NC 4.0",
        { x: 0.6, y: 5.3, w: 12.13, h: 0.4, fontSize: 12, color: MUTED, align: "center" });
-  notes(s, "the whole team", "Q&A",
-    "We are happy to take questions. Every question is for the whole team: anyone can answer, and others can add to it.\n\n" +
-    "LIKELY QUESTIONS (short answers):\n" +
-    "• Why PR-AUC, not accuracy? Only 8% of site-days have an outage, so accuracy rewards always saying 'no'.\n" +
-    "• Why 10 alerts? A crew-capacity assumption (about 3% of sites a day); the chart on slide 8 shows every budget from 1 to 40.\n" +
-    "• Why not deploy the GRU? It won on test by chance; on validation the MLP was chosen, and the difference includes zero.\n" +
-    "• How do you know there is no leakage? Time split with a 24-hour gap, features only from before 06:00, automated test, test year scored once with a rerun guard.\n" +
-    "• Is a 1-point gain worth it? It is one extra outage caught about every 3 days with the same crews, and the cost saving holds at every cost ratio.");
 }
 
 // ===================== 17. Medaase =====================
@@ -754,7 +644,6 @@ pres.addSection({ title: "Demo and close" });
   text(s, "Thank you", { x: 0.6, y: 4.55, w: 12.13, h: 0.5, fontSize: 24, color: INK, align: "center" });
   text(s, `${P.henry}  ·  ${P.isaac}  ·  ${P.elise}  ·  ${P.micheal}`, { x: 0.6, y: 5.45, w: 12.13, h: 0.4, fontSize: 16, bold: true, align: "center" });
   text(s, "ICS553 Machine Learning Essentials · Group 4 · Ashesi University", { x: 0.6, y: 5.9, w: 12.13, h: 0.35, fontSize: 13, color: MUTED, align: "center" });
-  notes(s, P.henry, "10 seconds", "Medaase: thank you, in Twi. Thank you for listening.");
 }
 
 (async () => {
