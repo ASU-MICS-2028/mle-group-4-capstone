@@ -178,7 +178,7 @@ pres.addSection({ title: "Opening" });
   notes(s, P.henry, "20 seconds",
     "Here is our plan. I will set out the problem and the exact question we predict. Isaac explains the data and how we kept the test year sealed. " +
     "Elise presents the models and results, Micheal the neural networks and our honest limits, and then Elise shows the app live before I close.\n\n" +
-    "RUNNING ORDER (about 13 minutes): Henry slides 1-4 · Isaac 5-6 · Elise 7-9 · Micheal 10-12 · Elise 13 (demo) · Henry 14-18 (conclusion, who did what, AI declaration, questions, thank you).\n" +
+    "RUNNING ORDER (about 13 minutes): Henry slides 1-4 · Isaac 5-6 · Elise 7-10 · Micheal 11-13 · Elise 14 (demo) · Henry 15-19 (conclusion, who did what, AI declaration, questions, thank you).\n" +
     "Q&A: questions are for the whole team; anyone can answer.");
 }
 
@@ -188,24 +188,24 @@ pres.addSection({ title: "Problem" });
   const s = slide("The decision: where to send 10 crews", "A maintenance planner at ECG, every morning at 06:00", "Problem");
   const steps = [
     ["06:00", "Forecast", "Every reporting sensor site gets a risk score for the next 24 hours, from past data only"],
-    ["10", "Rank", "The 10 riskiest sites city-wide become the crew alert list (about 3% of sites)"],
+    ["10", "Rank", "The 10 riskiest sites become the crew alert list (about 3% of sites). Each site is one fixed place, under about one transformer [3], so a crew can always find it."],
     ["Day", "Act", "Crews inspect or wait nearby, so an outage can be shortened or avoided"],
   ];
   steps.forEach(([b, head, body], i) => {
     const y = 2.0 + i * 1.5;
     badge(s, 0.6, y, 0.9, b, i === 1 ? GOLD : RED, i === 1 ? INK : CARD, b.length > 3 ? 14 : 18, `step_${i}`);
     text(s, head, { x: 1.75, y: y + 0.02, w: 4.6, h: 0.35, fontSize: 18, bold: true });
-    text(s, body, { x: 1.75, y: y + 0.4, w: 4.6, h: 0.75, fontSize: 14, color: MUTED });
+    text(s, body, { x: 1.75, y: y + 0.4, w: 4.6, h: 1.05, fontSize: 14, color: MUTED });
   });
   // cost matrix
   text(s, "What a mistake costs (our assumption, from evidence)", { x: 6.9, y: 1.95, w: 5.8, h: 0.35, fontSize: 16, bold: true });
-  const gx = 8.35, gy = 2.75, cw = 2.15, ch = 1.25;
+  const gx = 8.35, gy = 2.75, cw = 2.15, ch = 1.0;
   text(s, "Outage", { x: gx, y: gy - 0.38, w: cw, h: 0.3, fontSize: 13, bold: true, align: "center", color: MUTED });
   text(s, "No outage", { x: gx + cw + 0.1, y: gy - 0.38, w: cw, h: 0.3, fontSize: 13, bold: true, align: "center", color: MUTED });
   text(s, "Alerted", { x: 6.9, y: gy + 0.45, w: 1.35, h: 0.3, fontSize: 13, bold: true, color: MUTED });
   text(s, "Not alerted", { x: 6.9, y: gy + ch + 0.1 + 0.45, w: 1.35, h: 0.3, fontSize: 13, bold: true, color: MUTED });
   const cells = [
-    [0, 0, "Crew nearby", "outage shortened", CARD, INK],
+    [0, 0, "Crew nearby", "cost 0 (assumed)", CARD, INK],
     [1, 0, "Wasted visit", "cost 1", "F3EBDA", INK],
     [0, 1, "Missed outage", "cost 10", RED, CARD],
     [1, 1, "Nothing to do", "cost 0", CARD, INK],
@@ -216,14 +216,22 @@ pres.addSection({ title: "Problem" });
     text(s, head, { x: x + 0.15, y: y + 0.25, w: cw - 0.3, h: 0.35, fontSize: 15, bold: true, color: ink, align: "center" });
     text(s, sub, { x: x + 0.15, y: y + 0.65, w: cw - 0.3, h: 0.35, fontSize: 13, color: ink, align: "center" });
   });
-  text(s, "A missed outage hits everyone under a transformer (about 230 customers); households would pay about GHS 67 a month for reliable power. We also test 5:1 and 20:1.",
-       { x: 6.9, y: 5.6, w: 5.8, h: 0.9, fontSize: 13, color: MUTED });
+  text(s, "Why 10 : 1? Our assumptions", { x: 6.9, y: 4.98, w: 5.8, h: 0.32, fontSize: 14, bold: true });
+  s.addText([
+    ["A wasted visit = 1: ", "one crew trip is our unit, since no ECG cost data is public."],
+    ["A missed outage = 10: ", "it hits ~230 customers under one transformer [4]; households value reliable power at ~7% of income [1]; firms lose ~10% productivity, and generators don't make up the loss [2]."],
+    ["A caught outage = 0: ", "we assume the crew handles it (optimistic, so savings are an upper bound)."],
+    ["Same costs at every site and every hour of outage: ", "a simplification. We test 5:1 and 20:1: the models are cheaper at all three ratios."],
+  ].flatMap(([h, b], k, arr) => [
+    { text: h, options: { bold: true, color: INK } },
+    { text: b, options: { color: MUTED, breakLine: k < arr.length - 1 } },
+  ]), { x: 6.9, y: 5.32, w: 5.8, h: 1.6, fontSize: 11, paraSpaceAfter: 3, isTextBox: true, margin: 0, valign: "top" });
+  text(s, "[1] Amoah, Ferrini & Schaafsma, Energy Policy 135 (2019) · [2] Abeberese, Ackah & Asuming, World Bank Econ. Rev. 35(1) (2021) · " +
+          "[3] Klugman et al., IPSN 2021 · [4] nLine (2023, 2024): 8,535 transformers, ~2 M customers",
+       { x: 0.6, y: 6.98, w: 9.7, h: 0.42, fontSize: 9, color: MUTED });
   notes(s, P.henry, "1 minute",
     "Our user is a maintenance planner at the Electricity Company of Ghana. Every morning at 6 they decide where to send a limited number of crews. " +
-    "We assume they can act on 10 sites a day. On a typical day about 350 sites report and around 20 of them have an outage, so the list has to be selective. " +
-    "On the right is the cost of each kind of mistake. A wasted visit costs one unit. A missed outage costs ten, because it affects everyone under that transformer, " +
-    "about 230 customers, and Ghanaian households value reliable power at about 67 cedis a month. Ten-to-one is an assumption, so we also report five and twenty to one. " +
-    "Note: with a fixed budget of 10, the ratio does not change who is alerted; it changes how much a model saves.");
+    "We assume they can act on 10 sites a day. On a typical day about 350 sites report and around 20 of them have an outage, so the list has to be selective. And each site on the list is a real place: two or three sensors under roughly one transformer, at one fixed location that has not moved since 2018, so a crew can always find it. The public data has no transformer or feeder numbers, so the list gives the site and its district. Ten to one is an assumption, so here is what it rests on. A wasted visit is our unit: one crew trip. A missed outage counts ten because it hits about 230 customers at once, households value reliable power at about 7% of their income, and firms lose around 10% of productivity, which generators don't recover. We also assume a caught outage costs nothing, which is optimistic, and that every site and every outage costs the same, which is a simplification. Because the ratio is a judgement, we also test five to one and twenty to one, and the models are cheaper at all three. With a fixed list of 10, the ratio doesn't change who is alerted; it changes how much a model saves.");
 }
 
 // ===================== 4. ML task =====================
@@ -277,7 +285,7 @@ pres.addSection({ title: "Data and validation" });
     if (i < 4) text(s, "→", { x: x + w - 0.02, y: 2.85, w: gap + 0.04, h: 0.4, fontSize: 18, bold: true, color: RED, align: "center" });
   });
   const facts = [
-    ["94–98%", "of the time, two sensors at one site disagree about power", "so we label sites, not sensors"],
+    ["88%", "when a sensor loses power, another sensor at the same site usually still has it", "so we label sites, not sensors"],
     ["24%", "of site-days dropped for poor coverage, unevenly (Swedru 74%)", "small districts are noisy"],
     ["Firmware 26", "sensors went silent instead of reporting outages (25 sites, to 2020)", "outage counts are a lower bound"],
   ];
@@ -292,7 +300,7 @@ pres.addSection({ title: "Data and validation" });
     "Thank you, Henry. Our data come from nLine's GridWatch: small sensors plugged in at homes and businesses that report whether they have power. " +
     "We processed 909 million readings from almost 2,000 devices, 2018 to 2023, about 260 gigabytes. " +
     "The pipeline goes left to right: clean the files, decide when a whole site is out, build the daily label, then compute 31 features using only data from before 6 a.m. " +
-    "Three findings shaped the project. Two sensors at the same site disagree almost all the time, so we label sites, not sensors. " +
+    "Three findings shaped the project. When one sensor goes dark, another at the same site still has power nearly 9 times in 10. That's usually someone unplugging it, so we only count an outage when the whole site goes dark. " +
     "We drop site-days with poor coverage, which removes 24% of them, unevenly by district. " +
     "And one firmware version stopped reporting instead of recording an outage, so our outage counts are a lower bound.");
 }
@@ -413,6 +421,59 @@ pres.addSection({ title: "Models and results" });
     `Put simply: of every 10 sites we flag, about ${hits(T(best))} really have an outage, against ${hits(rule)} for the rule and under 1 for a random pick. ` +
     "The three models are tied with each other; even the simplest gets most of the gain. " +
     "Honestly, the gain is modest, and most outages are still missed. We come back to that.");
+}
+
+// ===================== 8b. What 10 alerts a day look like (false positives vs false negatives) =====================
+{
+  // A typical 2023 test day, from the test tables: sites and outages per day, and the best model's hits.
+  const tDays = (new Date(splits.test.to) - new Date(splits.test.from)) / 86400000 + 1;
+  const sitesDay = num(splits.test.rows) / tDays, posDay = num(splits.test.positives) / tDays;
+  const tp = num(T(best).precision_at_10) * 10, fp = 10 - tp, fn = posDay - tp, tn = sitesDay - tp - fp - fn;
+  const tpRule = num(rule.precision_at_10) * 10, randomHits = num(splits.test.pos_rate) * 10;
+  const s = slide("What 10 alerts a day look like",
+                  `A typical 2023 day for ${LABEL[best].toLowerCase()}: about ${Math.round(sitesDay)} sites scored, ${Math.round(posDay)} outages, 10 alerts`,
+                  "Models and results");
+  // 2 x 2 grid of daily counts
+  const gx = 2.35, gy = 2.35, cw = 2.45, ch = 1.6;
+  text(s, "Outage", { x: gx, y: gy - 0.4, w: cw, h: 0.3, fontSize: 14, bold: true, align: "center", color: MUTED });
+  text(s, "No outage", { x: gx + cw + 0.12, y: gy - 0.4, w: cw, h: 0.3, fontSize: 14, bold: true, align: "center", color: MUTED });
+  text(s, "Alerted\n(top 10)", { x: 0.6, y: gy + 0.5, w: 1.6, h: 0.6, fontSize: 14, bold: true, color: MUTED });
+  text(s, "Not alerted", { x: 0.6, y: gy + ch + 0.12 + 0.6, w: 1.6, h: 0.4, fontSize: 14, bold: true, color: MUTED });
+  const cells = [
+    [0, 0, tp.toFixed(1), "true positives", "crew is nearby · cost 0", CARD, INK, GREEN],
+    [1, 0, fp.toFixed(1), "false positives", "wasted visits · cost 1 each", "F3EBDA", INK, INK],
+    [0, 1, fn.toFixed(1), "false negatives", "missed outages · cost 10 each", RED, CARD, CARD],
+    [1, 1, `~${Math.round(tn)}`, "true negatives", "correctly left alone", CARD, INK, INK],
+  ];
+  cells.forEach(([c, r, big, label, sub, fill, ink, bigInk], i) => {
+    const x = gx + c * (cw + 0.12), y = gy + r * (ch + 0.12);
+    card(s, x, y, cw, ch, `cm_${i}`, fill);
+    text(s, big, { x: x + 0.15, y: y + 0.15, w: cw - 0.3, h: 0.65, fontSize: 32, bold: true, color: bigInk, align: "center", fontFace: THEME.headFontFace });
+    text(s, label, { x: x + 0.15, y: y + 0.82, w: cw - 0.3, h: 0.3, fontSize: 14, bold: true, color: ink, align: "center" });
+    text(s, sub, { x: x + 0.15, y: y + 1.13, w: cw - 0.3, h: 0.3, fontSize: 12, color: ink, align: "center" });
+  });
+  text(s, `Cost of the day at 10 : 1:  ${fn.toFixed(1)} × 10 + ${fp.toFixed(1)} × 1 ≈ ${Math.round(10 * fn + fp)}  (test table: ${cost10(best).toFixed(0)})`,
+       { x: 0.6, y: 5.95, w: 7.3, h: 0.35, fontSize: 13, color: MUTED });
+  // how they compare
+  const pts = [
+    ["Missed outages dominate the cost", `About ${Math.round(posDay)} outages, but only 10 crews: even a perfect list would miss about ${Math.round(posDay - 10)} a day. Most of the cost is set by the crew budget, not the model.`],
+    ["False alarms are frequent, but cheap", `About ${Math.round(fp)} of the 10 alerts find no outage. Still far better than chance: 10 random sites would hit ${randomHits.toFixed(1)}.`],
+    ["Each extra correct alert is worth 11", `It removes a wasted visit (1) and a missed outage (10). ${LABEL[best]} gets about ${(saving(10, best) / 11).toFixed(2)} more a day than the rule: × 11 ≈ ${saving(10, best).toFixed(1)} saved a day.`],
+  ];
+  pts.forEach(([h, b], i) => {
+    const y = 1.95 + i * 1.5;
+    card(s, 8.3, y, 4.4, 1.35, `cmp_${i}`);
+    text(s, h, { x: 8.5, y: y + 0.12, w: 4.0, h: 0.35, fontSize: 15, bold: true, color: RED });
+    text(s, b, { x: 8.5, y: y + 0.5, w: 4.0, h: 0.8, fontSize: 12, color: MUTED });
+  });
+  footnote(s, "Daily averages over the 2023 test year (363 days), best model; costs per day with c(FP) = 1, c(FN) = 10. Source: report/tables/models/");
+  notes(s, P.elise, "45 seconds",
+    "Before we put money on it, here is what those 10 alerts look like on a typical day in 2023. " +
+    `About ${Math.round(sitesDay)} sites are scored and about ${Math.round(posDay)} have an outage. Of our 10 alerts, about ${tp.toFixed(0)} hit a real outage: those are the true positives, where a crew is already nearby. ` +
+    `The other ${fp.toFixed(0)} or so are false positives, wasted visits, which cost one unit each. The roughly ${Math.round(fn)} outages we did not flag are false negatives, and each costs ten. ` +
+    "So missed outages dominate the bill, mostly because 10 crews cannot cover " + Math.round(posDay) + " outages: that limit is set by the budget, not the model. " +
+    "The model's job is to make the 10 count. Every extra correct alert is worth eleven units, because it removes a wasted visit and a missed outage at the same time. " +
+    "That is exactly where the saving on the next slide comes from.");
 }
 
 // ===================== 9. Cost and calibration =====================
