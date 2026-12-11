@@ -11,7 +11,7 @@ section says how to obtain them and rebuild every result.
 
 ## 9.1 Data
 
-- **Source.** nLine GridWatch, Accra, daily CSV files for 2018-07-01 to 2023-12-31 (2,010 files, about
+- **Source.** nLine GridWatch (Accra and nearby towns), daily CSV files for 2018-07-01 to 2023-12-31 (2,010 files, about
   259 GB), published by nLine Inc. under **CC BY-NC 4.0** in a public cloud bucket
   (`nline-public-data/ghana/gridwatch_data/csv/<date>.csv`), accessed 7-9 December 2026.
 - **Integrity.** Every downloaded file was checked against the size listed in the bucket (QC-03); the
