@@ -15,7 +15,9 @@ classical models take minutes. The neural networks were trained on Google Colab.
 
 *Rebuilding.* Each pipeline stage is one command (`python -m outage.pipeline` with `ingest`, `events`,
 `process`, `eda`, `labels`, `features`), followed by `outage.models.train`, `outage.models.compare` and, once,
-`outage.models.predict --final` for the test year. Every setting (label threshold, coverage rule, split dates,
+`outage.models.predict --final` for the test year, and `outage.fairness.run` for the fairness tables. The
+deployment artefact, a planner-facing Streamlit app that shows each day's list with its hit rate and what it
+misses, runs locally with `streamlit run app/streamlit_app.py`. Every setting (label threshold, coverage rule, split dates,
 alert budget, cost ratios, seeds and model grids) is in one file, `params.yaml`, and every output carries a
 metadata file with the settings hash and git commit that produced it. The time split is fixed by date, and the
 classical models use one fixed seed; the neural networks are three-seed ensembles averaged per site-day.
@@ -23,8 +25,8 @@ Hyperparameters were chosen on 2022 only; the 2023 test year was scored once, an
 second attempt. Every number in this paper comes from a table written by code in `report/tables/` or from an
 aggregate evidence file.
 
-*Checks.* An automated test suite (114 tests) covers ingest, cleaning, outage events, labels, leakage, splits,
-metrics, models and the app; a truncation test confirms that no feature uses data from after the prediction
+*Checks.* An automated test suite (128 tests) covers ingest, cleaning, outage events, labels, leakage, splits,
+metrics, models, the fairness analysis and the app; a truncation test confirms that no feature uses data from after the prediction
 time; and twelve recorded data-quality checks are documented with their evidence. In a clean-machine test, a
 fresh clone with a new environment built only from `requirements.txt` and the README re-trained the classical
 models from `features_v2` on a Windows laptop (35 minutes, training and validation years only) and reproduced

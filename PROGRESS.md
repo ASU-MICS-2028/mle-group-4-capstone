@@ -63,7 +63,7 @@ _Last updated: 2026-12-10 23:30 by C (C rows and C handoffs only)_
 - ✅ Step 9 Splits **final** (train 2019-21 / val 2022 / test 2023) + **`features_v2.parquet`** on Drive (414,865 rows) + data dictionary; Drive README updated (`bb75632`)
 - ✅ `features_v1.meta.json` restored on Drive (values unchanged) + `ics553/processed/README.md` (version history); `ics553/models/` created (10 Dec)
 - ✅ Windows setup fixes + README troubleshooting (`cab4d39`, 10 Dec)
-- ⬜ `data/README.md`, pinned `requirements.txt`, Datasheet, clean-machine test, README final, slide 2, v1.0 tag
+- ⬜ `data/README.md`, pinned `requirements.txt`, Datasheet ✅ (11 Dec), clean-machine test, README final, slide 2, v1.0 tag
 - ⬜ B report section: update `report/draft/B_data_pipeline_technical_report.md` to v2 numbers
 
 ## C · Modelling lead → [src/outage/models/README.md](src/outage/models/README.md)

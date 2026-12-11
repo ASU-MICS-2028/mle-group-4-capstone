@@ -24,7 +24,7 @@ impact evaluation [@klugman2021watching], cover about 5% of Accra's low-voltage 
 share of site-days kept ranges from 26% to 95% by district, so results for small districts are noisy.
 
 *The world shifts.* The 2020 lockdown halved the outage rate for three weeks; mean voltage rises from about
-220 V to 230 V after 2020; outages peak every March-May. The temporal split is the honest design
+220 V to 230 V after 2020; outages peak every March--May. The temporal split is the honest design
 [@cerqueira2020evaluating], but the final result rests on one test year in one region. Sites in a district
 share outage days, so rows are not independent; we bootstrap by day, and site-day counts overstate the
 effective sample size.
