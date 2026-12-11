@@ -29,24 +29,28 @@ reference list. Figures: `![Caption.](models/name.png){width=100%}` (looked up i
 **Length:** the brief asks for **~8-12 pages**. In IEEE two-column format that is a lot of text, so aim for the
 lower end and move long derivations and extra tables to the Appendix.
 
-## Sections, owners and page budget
+## Sections
 
-| File | Section | Owner | Source draft | Pages |
-|---|---|---|---|---|
-| `01_introduction.md` | I. Introduction | A | converted ✅ (TODO: test result in contribution 4) | 1 |
-| `02_related_work.md` | II. Related Work | A | converted ✅ | 0.5 |
-| `03_problem_formulation.md` | III. Problem Formulation and Cost Matrix | A | converted ✅ (TABLE I, eqs. 1-2) | 1 |
-| `04_data_pipeline.md` | IV. Data and Pipeline | B | converted ✅ (TABLES II-III; from `B_data_pipeline_technical_report.md`) | 1.5 |
-| `05_methods.md` | V. Methods (two derivations) | C, with A | `report/draft/C_methods_results.md`, `A_logreg_derivation.md` | 2 |
-| `06_results.md` | VI. Results and Diagnostics | C | `C_methods_results.md`, `report/tables/models/` | 2 |
-| `07_discussion_ethics.md` | VII. Discussion and Ethical and Fairness Review | A + D | `docs/model_card.md`, `docs/datasheet.md` | 1.5 |
-| `08_limitations.md` | VIII. Limitations | A | converted ✅ (TODO: C's test result) | 1 |
-| `09_conclusion.md` | IX. Conclusion | A | drafted ✅ | 0.25 |
-| `metadata.yaml` (abstract) | Abstract | A | drafted ✅ (249 words; IEEE limit 150-250) | — |
-| `10_reproducibility.md` | X. Reproducibility Statement | A | converted ✅ (B's clean-machine test added, 11 Dec) | 0.5 |
-| `10b_appendix_logreg.md` | Appendix A: derivation of logistic regression | A (C checks) | converted ✅ (eqs. 3-7) | appendix |
-| `11_ai_declaration.md` | AI-Use Declaration (unnumbered) | D | `docs/ai_use_log.md` (final text) | 0.25 |
-| `12_references.md` | References (unnumbered, generated) | — | `references.bib` | — |
+| File | Section | Status |
+|---|---|---|
+| `01_introduction.md` | I. Introduction | final |
+| `02_related_work.md` | II. Related Work | final |
+| `03_problem_formulation.md` | III. Problem Formulation and Cost Matrix (TABLE I) | final |
+| `04_data_pipeline.md` | IV. Data and Pipeline (TABLES II-III) | final |
+| `05_methods.md` | V. Methods (TABLE IV) | final |
+| `06_results.md` | VI. Results and Diagnostics (TABLE V, Fig. 1) | final |
+| `07_discussion_ethics.md` | VII. Discussion and Ethical and Fairness Review (TABLE VI) | final |
+| `08_limitations.md` | VIII. Limitations | final |
+| `09_conclusion.md` | IX. Conclusion | final |
+| `metadata.yaml` (abstract) | Abstract (249 words; IEEE limit 150-250) | final |
+| `10_reproducibility.md` | X. Reproducibility Statement | final |
+| `11_ai_declaration.md` | AI-Use Declaration (unnumbered) | final |
+| `12_references.md` | References (unnumbered, generated) | — |
+| `13_appendix_logreg.md` | Appendix A: derivation of logistic regression | final |
+| `14_appendix_tree.md` | Appendix B: decision trees and the Gini criterion (TABLE VII) | final |
+
+Order follows the brief: ... Reproducibility, AI-use declaration, References, Appendix. Files are joined in
+name order, so the appendices come after the references.
 
 **Tables:** two-column IEEE layout cannot use pandoc's default (long) tables; write tables as a raw LaTeX `table` block (see TABLE I in `03_problem_formulation.md`), caption above. **Equations:** use `\begin{equation} … \label{eq:name} \end{equation}` so they are numbered.
 

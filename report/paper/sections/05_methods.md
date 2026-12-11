@@ -28,7 +28,7 @@ or test rows. Classical models use one fixed seed (42).
 
 ## Neural and Pretrained Models
 
-Michael trained neural models in a separate notebook on the same feature table and split. A multilayer
+Micheal trained neural models in a separate notebook on the same feature table and split. A multilayer
 perceptron (31--64--32--1) sees the latest feature vector; a GRU [@cho2014learning], an LSTM
 [@hochreiter1997long] and a 1-D convolutional network see the last three days of features for the site. Each
 was trained with and without a positive-class weight in the cross-entropy loss, using AdamW (learning rate
