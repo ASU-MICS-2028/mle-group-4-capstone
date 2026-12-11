@@ -47,6 +47,7 @@ Everyone appends a row **every time** an AI tool is used. D compiles this into t
 | 2026-12-09 | B | Claude Code | Step 1 setup and step 2 ingestion code + tests; raw-file inspection tool (aggregates only); 3-day ingest trial | Decided columns kept, both IDs, per-day storage, years per source; reviewed evidence files |
 | 2026-12-09 | B | Claude Code | Inspected Drive data layout (file names, sizes, CSV header only, no data rows) and deleted duplicate 2018/2019 files from the 2020 folder at B's request | Deletion only where an identical-size original existed; files recoverable from Drive Trash for 30 days |
 | 2026-12-11 | A | Claude Code | Paper: replaced hand-typed section and appendix numbers with LaTeX `\ref` labels (`sec:*`, `app:logreg`) and non-breaking spaces; checked IEEE numbering rules against the built PDF | Asked for the IEEE numbering rules and the switch; checked the rebuilt PDF for unresolved references |
+| 2026-12-11 | A | Claude Code | Reviewed paper Section IV (B) against params.yaml, the pipeline and the QC log; fixed kept-column count (14 = 11 per reading + 3 per device-day), stage count (seven), defined the Treatment/Control study groups, en dashes for ranges; same edits in the Word copy | Chose which review points to apply; checked the rebuilt PDF |
 
 ## Declaration text (final)
 
