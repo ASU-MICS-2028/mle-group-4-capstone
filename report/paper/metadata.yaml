@@ -41,7 +41,7 @@ link-citations: true
 csl: ieee.csl
 bibliography: references.bib
 header-includes:
-  - \usepackage{amsmath,amssymb}
+  - \usepackage{amsmath,amssymb,array}
 include-before:
   - \begin{IEEEkeywords} Electricity reliability, outage forecasting, temporal validation, imbalanced classification, decision support, Ghana \end{IEEEkeywords}
 ---

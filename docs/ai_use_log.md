@@ -48,6 +48,7 @@ Everyone appends a row **every time** an AI tool is used. D compiles this into t
 | 2026-12-09 | B | Claude Code | Inspected Drive data layout (file names, sizes, CSV header only, no data rows) and deleted duplicate 2018/2019 files from the 2020 folder at B's request | Deletion only where an identical-size original existed; files recoverable from Drive Trash for 30 days |
 | 2026-12-11 | A | Claude Code | Paper: replaced hand-typed section and appendix numbers with LaTeX `\ref` labels (`sec:*`, `app:logreg`) and non-breaking spaces; checked IEEE numbering rules against the built PDF | Asked for the IEEE numbering rules and the switch; checked the rebuilt PDF for unresolved references |
 | 2026-12-11 | A | Claude Code | Reviewed paper Section IV (B) against params.yaml, the pipeline and the QC log; fixed kept-column count (14 = 11 per reading + 3 per device-day), stage count (seven), defined the Treatment/Control study groups, en dashes for ranges; same edits in the Word copy | Chose which review points to apply; checked the rebuilt PDF |
+| 2026-12-11 | A | Claude Code | Drafted paper Section V (Methods, TABLE IV) from C's draft §4.3-4.7 and Michael's handover report, and Appendix B (decision trees / Gini, TABLE V) from C's Appendix C1; checked numbers against params.yaml and tuning tables; added 7 citations (verified via Crossref, NeurIPS proceedings, arXiv; CART book not checked online) | Asked for the draft; checked the rendered tables; C and Michael to verify and rewrite in their own words |
 
 ## Declaration text (final)
 
