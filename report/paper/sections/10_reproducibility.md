@@ -1,4 +1,4 @@
-# Reproducibility Statement
+# Reproducibility Statement {#sec:repro}
 
 All code, settings and documentation are in the project repository; data are not committed, for licence
 and size reasons.
