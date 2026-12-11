@@ -47,7 +47,7 @@ Every folder has a `README.md` with its owner, inputs and outputs, how to run it
 ├── app/                 # D: Streamlit app
 ├── notebooks/           # analysis notebooks, owner-prefixed (B01_, C01_, D01_)
 ├── tests/               # leakage, label, split and cleaning tests
-├── docs/                # Datasheet, Model Card, data dictionary, AI-use log, contributions
+├── docs/                # Datasheet, Model Card, data dictionary, contributions
 ├── report/              # A: report draft, figures, tables
 ├── data/                # local data folder (gitignored except README)
 ├── knowledge/           # what we know: domain, dataset, methods, literature, decisions

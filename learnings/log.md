@@ -106,7 +106,7 @@ Newest first. Use [TEMPLATE.md](TEMPLATE.md).
 - **Why:** the scope of "scaffold" was not pinned down before work started.
 - **What we changed / will do:** the implementation was moved to `_drafts/` (gitignored, reference only).
   We now build one stage at a time: explain the design, decide open questions, write, test, then log here.
-- **Links:** `PROGRESS.md`, `docs/ai_use_log.md`
+- **Links:** `PROGRESS.md`, the team's AI-use log (kept outside the repository)
 - **Tags:** process · tooling
 
 ### 2026-12-09 · B · Raw data is too large for the laptop, so plan around Drive

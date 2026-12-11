@@ -31,8 +31,8 @@
 
 ## AI use
 
-Log every use of an AI tool in [`docs/ai_use_log.md`](docs/ai_use_log.md) (date, who, tool, purpose, what you
-checked). You must be able to explain and reproduce your work without AI at the defence.
+Record every use of an AI tool (date, who, tool, purpose, what you checked) in the team's AI-use log, which is
+kept outside the repository; it feeds the AI-use declaration in each deliverable. You must be able to explain and reproduce your work without AI at the defence.
 
 ## Knowledge and learnings
 

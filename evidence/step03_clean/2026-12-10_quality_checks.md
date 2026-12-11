@@ -1,6 +1,6 @@
 # Evidence: quality checks on columns that ingest drops (2026-12-10)
 
-**Run by:** A (Henry), with Claude Code (log in `docs/ai_use_log.md`). **For review by:** B (data), D (fairness).
+**Run by:** A (Henry), with Claude Code (log in the team's AI-use log (kept outside the repository)). **For review by:** B (data), D (fairness).
 **Status:** findings for discussion; **no pipeline or label change has been made**.
 
 Running log of all quality checks: `knowledge/dataset/quality_checks_log.md` (QC-06 to QC-08).
