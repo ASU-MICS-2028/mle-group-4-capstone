@@ -86,7 +86,7 @@ python -m outage.models.compare                    # one comparison table with b
 - **Raw data availability** depends on nLine keeping the public bucket online; the ingest manifests record
   exactly which files and row counts were used.
 - **Site locations** (used only for the optional site reference table) are not shared outside the team.
-- **AI assistance** used during the project is listed in `docs/ai_use_log.md` and the AI-use declaration.
+- **AI assistance** used during the project is listed in the team's AI-use log (kept outside the repository) and the AI-use declaration.
 
 ## Open items
 

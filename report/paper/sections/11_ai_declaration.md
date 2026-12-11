@@ -8,12 +8,11 @@ experiments with planning, notebook drafting, debugging and interpretation.
 
 Every AI-drafted text was checked against the result tables and revised before inclusion, and every number
 in the paper comes from code the team ran. All design decisions, analysis and writing were reviewed and owned
-by the team. Each use is listed, with what the member
-checked or changed, in the AI-use log in our repository.
+by the team. Each member recorded every use and what they checked or changed.
 
 Code ran on our own machines. The tools saw code, data schemas, aggregate outputs and a few rows of
 site-level prediction files (site number, district, date, label and score). Respondent identifiers and
 coordinates are removed at ingestion, so no personal data reached the tools, with one exception: on 7 December
 2026, while inspecting the raw file format, a few raw GridWatch rows, including one with a respondent
-identifier and coordinates, were shown to Claude Code, as recorded in the log. The neural experiments' report
+identifier and coordinates, were shown to Claude Code, as recorded at the time. The neural experiments' report
 states that no private or personal data were uploaded to ChatGPT.

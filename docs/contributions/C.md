@@ -42,7 +42,7 @@
 ## How I used AI
 
 I used Claude Code to write and test the code and to draft the report text, from aggregate tables only
-(details in `docs/ai_use_log.md`). I chose what to build and in which order. I asked for plain explanations
+(details in the team's AI-use log (kept outside the repository)). I chose what to build and in which order. I asked for plain explanations
 of every model and file and checked the results against the tables, and I posted the review replies myself.
 
 ## What I learned
