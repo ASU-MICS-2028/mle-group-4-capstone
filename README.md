@@ -16,7 +16,8 @@ ICS553 Machine Learning Essentials · Final Capstone · Team of 4
 > [knowledge/decisions/](knowledge/decisions/README.md).
 
 **Progress board:** [PROGRESS.md](PROGRESS.md) · **Team rules:** [CONTRIBUTING.md](CONTRIBUTING.md) ·
-**Execution plan:** `ICS553_Capstone_Execution_Plan.pdf`
+**Proposal:** [docs/proposal/](docs/proposal/README.md) (the project evolved from it in agreement with, and with the
+approval of, the instructor) · **Execution plan:** `ICS553_Capstone_Execution_Plan.pdf`
 
 ---
 

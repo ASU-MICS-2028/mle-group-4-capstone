@@ -55,6 +55,7 @@ Everyone appends a row **every time** an AI tool is used. D compiles this into t
 | 2026-12-11 | A | Claude Code | Paper: replaced hyphens with en dashes in 22 number ranges across all sections and the abstract (maths, code, links, labels and citation keys excluded) | Asked for the change; checked the rebuilt PDF |
 | 2026-12-11 | A | Claude Code | Removed the in-image title from Fig. 1 (recall by alert budget; IEEE keeps titles in captions) and regenerated it from the saved validation predictions (data table unchanged); committed the standalone columns slide built earlier (`report/slides/columns_slide.js` + `.pptx`); ignore Office lock files | Asked for both; checked the regenerated figure |
 | 2026-12-11 | A | Claude Code | Reviewed the paper against the brief (ICS553_Final_Project.pdf); fixed appendix order (after References), Micheal's name, test count (128), reproducibility steps (fairness run, app), ownership sentence in the AI declaration, an en dash; filled the Datasheet (docs/datasheet.md) from the QC log, decisions, data dictionary and paper Section IV | Asked for the review and both fixes; checked the rebuilt PDF |
+| 2026-12-11 | A | Claude Code | Added the project proposal to `docs/proposal/` with a note that the project evolved from it in agreement with, and with the approval of, the instructor; linked from the README | Supplied the proposal and the wording on the instructor's approval |
 
 ## Declaration text (final)
 
