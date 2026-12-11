@@ -1,0 +1,36 @@
+---
+# IEEE conference format (IEEEtran, conference mode, US letter, 10 pt, two columns). See README.md.
+title: "Ranking Next-Day Outage Risk for Electricity Planners in Greater Accra from Customer-Side Sensors"
+author:
+  - |
+    \IEEEauthorblockN{Henry Olletey, Isaac Amoah, Michael Boadi, Elise Kennedy-Angbo}
+    \IEEEauthorblockA{ICS553 Machine Learning Essentials, Group 4\\
+    MSc/MPhil Intelligent Computing Systems, Ashesi University, Ghana}
+abstract: |
+  TODO (A, after the final results): one paragraph, 150-250 words, no citations, equations or footnotes
+  (IEEE style). Problem and decision-maker; data; method; headline 2023 test result against persistence;
+  fairness finding; limitations.
+keywords: "Electricity reliability, outage forecasting, temporal validation, imbalanced classification, decision support, Ghana"
+documentclass: IEEEtran
+classoption:
+  - conference
+  - letterpaper
+  - 10pt
+numbersections: true
+mainfont: texgyretermes
+mainfontoptions:
+  - Extension=.otf
+  - UprightFont=*-regular
+  - BoldFont=*-bold
+  - ItalicFont=*-italic
+  - BoldItalicFont=*-bolditalic
+mathfont: texgyretermes-math.otf
+indent: true
+link-citations: true
+csl: ieee.csl
+bibliography: references.bib
+header-includes:
+  - \usepackage{amsmath,amssymb}
+include-before:
+  - \begin{IEEEkeywords} Electricity reliability, outage forecasting, temporal validation, imbalanced classification, decision support, Ghana \end{IEEEkeywords}
+---
