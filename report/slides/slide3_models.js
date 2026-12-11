@@ -52,8 +52,8 @@ const meta = Object.fromEntries(readCsv(path.join(TABLES, `split_sizes_v${versio
 const LABEL = { logreg: "Logistic regression", rf: "Random forest", lgbm: "LightGBM",
                 persistence_recent: "Rule: recent outages (7 days)", persistence_prev_day: "Rule: outage yesterday" };
 const ORDER = ["logreg", "rf", "lgbm", "persistence_recent", "persistence_prev_day"];
-// Same colours as the report figures (src/outage/eda/plots.py SERIES), one per model, fixed.
-const COLOR = { logreg: "257DE0", rf: "F47230", lgbm: "00B894", persistence_recent: "F2A600", persistence_prev_day: "EE7FAC" };
+// Ashesi palette, one colour per model, fixed across both slides (red, teal, green; rules in gold and blue).
+const COLOR = { logreg: "00779B", rf: "AB3D3E", lgbm: "1E6B3A", persistence_recent: "C8961E", persistence_prev_day: "7AAAD7" };
 const get = (m) => cmp.find((r) => r.model === m);
 const learned = ["logreg", "rf", "lgbm"].filter(get);
 const best = learned.reduce((a, b) => (num(get(b)[kCol]) > num(get(a)[kCol]) ? b : a));
@@ -74,38 +74,41 @@ const worst = gap.reduce((a, b) => (num(b.drop) > num(a.drop) ? b : a));
 
 // ---------- theme ----------
 const THEME = {
-  name: "Outage risk",
-  headFontFace: "Calibri", bodyFontFace: "Calibri",
-  colors: { dk1: "1B2430", lt1: "FFFFFF", dk2: "3A4656", lt2: "EEF1F5",
-            accent1: "257DE0", accent2: "F47230", accent3: "00B894", accent4: "F2A600", accent5: "EE7FAC", accent6: "6B7785",
-            hlink: "257DE0", folHlink: "6B7785" },
+  name: "Ashesi",                                               // colours and fonts of the Ashesi beige template
+  headFontFace: "Garamond", bodyFontFace: "Candara",
+  colors: { dk1: "231F20", lt1: "FFFFFF", dk2: "5A5048", lt2: "F3EBDA",
+            accent1: "AB3D3E", accent2: "FFC729", accent3: "00779B", accent4: "1E6B3A", accent5: "7AAAD7", accent6: "283847",
+            hlink: "00779B", folHlink: "5A5048" },
 };
-const INK = "1B2430", MUTED = "5F6B7A", CARD = "EEF1F5", GRIDC = "D9DEE5";
+const INK = "231F20", MUTED = "5A5048", CARD = "FFFFFF", EDGE = "E4DAC4", GRIDC = "E4DAC4", BEIGE = "FFFAF0", RED = "AB3D3E";
+const ASSETS = path.join(__dirname, "rubric_src");               // kente band + Ashesi logo, shared with slide 0
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";                                    // 13.33 x 7.5 in
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 pres.title = "Slide 3: Models, validation, results";
-pres.author = "Member C (Modelling lead)";
+pres.author = "Elise Kennedy-Angbo (C, models)";
 const C = pres.SchemeColor;
 
 pres.defineSlideMaster({
   title: "C_TITLE_ONLY",
-  background: { color: "FFFFFF" },
+  background: { color: BEIGE },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.85, fontSize: 34,
-                                bold: true, color: C.text1, align: "left", valign: "middle", margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "subtitle", type: "body", x: 0.6, y: 1.15, w: 12.1, h: 0.45, fontSize: 16,
+    { image: { path: path.join(ASSETS, "kente.png"), x: 0, y: 0, w: 13.333, h: 0.32 } },
+    { image: { path: path.join(ASSETS, "ashesi_logo.png"), x: 11.06, y: 6.81, w: 1.8, h: 0.69 } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.5, w: 12.1, h: 0.8, fontSize: 38,
+                                bold: true, color: C.accent1, align: "left", valign: "middle", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "subtitle", type: "body", x: 0.6, y: 1.3, w: 12.1, h: 0.45, fontSize: 16,
                                 color: C.text2, align: "left", valign: "top", margin: 0 }, text: "" } },
-    { text: { text: `Data: features_v${version} · chart: 2022 validation · numbers on the right: ${onTest ? "2023 test, scored once" : "validation"} · 95% CIs: day-block bootstrap`,
+    { text: { text: `Data: features_v${version} (nLine GridWatch, CC BY-NC 4.0) · 95% CIs: day-block bootstrap`,
               options: { x: 0.6, y: 7.0, w: 9.5, h: 0.3, fontSize: 10, color: MUTED, margin: 0 } } },
   ],
-  slideNumber: { x: 12.3, y: 7.0, w: 0.4, h: 0.3, fontSize: 10, color: MUTED },
+  slideNumber: { x: 10.5, y: 7.0, w: 0.4, h: 0.3, fontSize: 10, color: MUTED },
 });
 
 function card(slide, x, y, w, h, name) {
   slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: CARD },
-                                                  line: { color: CARD }, objectName: name });
+                                                  line: { color: EDGE, width: 1 }, objectName: name });
 }
 const text = (slide, t, o) => slide.addText(t, { isTextBox: true, margin: 0, color: INK, fontSize: 14, ...o });
 

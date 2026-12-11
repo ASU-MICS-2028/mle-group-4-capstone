@@ -289,7 +289,17 @@ with left:
     else:        # different scales: score on top, observed outcomes below
         st.altair_chart(fit(line_chart(series[0], "~g", 190, [ACCENT]) + rule), **FULL_WIDTH)
         st.altair_chart(fit(line_chart(observed, "%", 130, ["#F79009"]) + rule), **FULL_WIDTH)
-    st.caption("Dashed line = selected day. Past outcomes are shown because a planner knows them by the morning.")
+    if as_prob:
+        st.caption("**How to read it:** each dot is one day in this district over the last 60 days. "
+                   "**Blue** = the model's average predicted chance of an outage for a site here. "
+                   "**Orange** = the share of sites here that really had an outage that day (known the next morning). "
+                   "Orange jumps around because a district has only a few sites: one outage at 1 of 8 sites is 12.5%. "
+                   "What matters is that blue tends to rise when orange has been spiking. "
+                   "The dashed line on the right is the selected day.")
+    else:
+        st.caption("**How to read it:** each dot is one day in this district over the last 60 days. "
+                   "Top: the model's average risk score. Bottom: the share of sites that really had an outage. "
+                   "The dashed line on the right is the selected day.")
 
 with right:
     st.subheader("All districts today")
@@ -309,7 +319,10 @@ with right:
     st.altair_chart(fit((bar_ch + labels).properties(height=max(300, 26 * len(bars)))), **FULL_WIDTH)
     note = (f" Faded bars: fewer than {MIN_SITES} sites reporting, so their average is unreliable."
             if bars["sparse"].any() else "")
-    st.caption("Number at the end of each bar = crew alerts in that district." + note)
+    st.caption("**How to read it:** one bar per district, sorted from highest to lowest average risk today. "
+               "Longer bar = higher risk. Your district is the dark bar. "
+               "The number at the end is how many of today's crew alerts land in that district, "
+               "so a long bar can still show 0: its sites ranked just below the city-wide top list." + note)
 
 # --------------------------------------------------------------------------- site table
 st.subheader(f"Sites in {district}, highest risk first")
