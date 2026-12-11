@@ -1,0 +1,6 @@
+model,pr_auc_train,pr_auc_val,pos_rate_train,pos_rate_val,drop
+lgbm,0.253,0.221,0.092,0.079,0.032
+rf,0.243,0.225,0.092,0.079,0.018
+persistence_prev_day,0.106,0.106,0.092,0.079,0.0
+logreg,0.173,0.207,0.092,0.079,-0.034
+persistence_recent,0.152,0.191,0.092,0.079,-0.039
