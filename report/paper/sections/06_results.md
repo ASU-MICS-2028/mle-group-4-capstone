@@ -1,9 +1,5 @@
 # Results and Diagnostics {#sec:results}
 
-<!-- DRAFT for C and Michael to check and rewrite in their own words. Condensed from
-report/draft/C_methods_results.md sections 5.1-5.10; test numbers from report/tables/models/test_comparison_v2.csv
-and cost_sensitivity_test_v2.csv; neural numbers from Michael's handover report (pp. 5-13). Checked 11 Dec 2026. -->
-
 ## Test Year 2023
 
 On an average 2023 day, 347 sites are monitored and about 28 of them have an outage; 10 can be alerted.

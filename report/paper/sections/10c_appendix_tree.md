@@ -1,6 +1,3 @@
-<!-- DRAFT for C to check: condensed from Appendix C1 of report/draft/C_methods_results.md; worked-example
-numbers re-checked against report/tables/models/gini_worked_example_v2.csv on 11 Dec 2026. -->
-
 ```{=latex}
 \section{Decision Trees and the Gini Criterion}
 \label{app:tree}
