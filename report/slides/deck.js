@@ -699,7 +699,7 @@ pres.addSection({ title: "Demo and close" });
 
 // ===================== 15. AI declaration =====================
 {
-  const s = slide("How we used AI", "Declared in full in our AI-use log (docs/ai_use_log.md)", "Demo and close");
+  const s = slide("How we used AI", "Declared in full in our paper's AI-use declaration", "Demo and close");
   const cols = [
     ["Tools", RED, [
       "Claude Code (Anthropic): code, tests, debugging, drafts of the report, app and these slides",
@@ -725,8 +725,8 @@ pres.addSection({ title: "Demo and close" });
   notes(s, P.henry, "30 seconds",
     "A short declaration of how we used AI. We used Claude Code for code, tests, debugging and drafts of the report, the app and these slides, and Micheal used ChatGPT for his neural-network notebook. " +
     "Every decision that matters was ours, and every output was read, run and checked by the person responsible. " +
-    "We shared code and aggregate results, not the data. There was one slip early on, when a few raw rows were shown to the tool; we recorded it in our log. " +
-    "Everything is declared in full in our AI-use log.");
+    "We shared code and aggregate results, not the data. There was one slip early on, when a few raw rows were shown to the tool; we recorded it at the time. " +
+    "Everything is declared in full in the AI-use declaration at the end of our paper.");
 }
 
 // ===================== 16. Team and questions =====================

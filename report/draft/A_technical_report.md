@@ -249,7 +249,7 @@ Test scoring: `src/outage/models/predict.py --final` (guarded). Tables: `report/
 
 A used **Claude Code (Anthropic)** throughout, for downloading and verifying data, running analyses, writing
 and testing code, reviewing pull requests, and drafting report text and slides. Every use is recorded in
-`docs/ai_use_log.md`. A made the decisions (framing, budget, split, cost ratio, which checks to run, keeping
+the team's AI-use log (kept outside the repository). A made the decisions (framing, budget, split, cost ratio, which checks to run, keeping
 the firmware-26 rows, scoring the test year once) and reviewed every output; AI-drafted text is marked for
 the author's own revision. Only aggregate results were shown to the tool, with one exception recorded in the
 log: on 7 December a few raw rows, including one respondent ID and location, were displayed while inspecting
