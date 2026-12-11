@@ -36,7 +36,7 @@ lower end and move long derivations and extra tables to the Appendix.
 | `01_introduction.md` | I. Introduction | A | converted ✅ (TODO: test result in contribution 4) | 1 |
 | `02_related_work.md` | II. Related Work | A | converted ✅ | 0.5 |
 | `03_problem_formulation.md` | III. Problem Formulation and Cost Matrix | A | converted ✅ (TABLE I, eqs. 1-2) | 1 |
-| `04_data_pipeline.md` | IV. Data and Pipeline | B | `report/draft/B_data_pipeline_technical_report.md` | 1.5 |
+| `04_data_pipeline.md` | IV. Data and Pipeline | B | converted ✅ (TABLES II-III; from `B_data_pipeline_technical_report.md`) | 1.5 |
 | `05_methods.md` | V. Methods (two derivations) | C, with A | `report/draft/C_methods_results.md`, `A_logreg_derivation.md` | 2 |
 | `06_results.md` | VI. Results and Diagnostics | C | `C_methods_results.md`, `report/tables/models/` | 2 |
 | `07_discussion_ethics.md` | VII. Discussion and Ethical and Fairness Review | A + D | `docs/model_card.md`, `docs/datasheet.md` | 1.5 |
