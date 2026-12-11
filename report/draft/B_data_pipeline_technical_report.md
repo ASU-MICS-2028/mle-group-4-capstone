@@ -368,7 +368,7 @@ delivered `features_v2` with the final split. I briefed A, C and D on every poin
 reviewed and merged the team's branches.
 
 *How I used AI.* I used Claude Code to write and test code, run the pipeline and draft documents, under my
-direction. I reviewed its outputs, checked the numbers against the evidence files, and made the decisions
+direction. I reviewed its outputs, including every section of this report, checked the numbers against the evidence files, and made the decisions
 myself. Every use is logged in `docs/ai_use_log.md`. No raw or personal data was given to the tool.
 
 *What I learned.*
