@@ -13,7 +13,7 @@ abstract: |
   one hour in the next 24 hours. Using nLine's GridWatch data, we build a reproducible pipeline that turns
   2,010 days of raw readings into 414,865 labelled site-days across 447 sites, where a site is two or three
   sensors under roughly one transformer and an outage requires all of them to lose power. Models are trained
-  on 2019-2021, selected on 2022 and tested once on 2023, and judged as a ranking under a fixed budget of 10
+  on 2019--2021, selected on 2022 and tested once on 2023, and judged as a ranking under a fixed budget of 10
   alerts a day, with a cost matrix that values a missed outage at ten times a wasted crew visit. On the 2023
   test year, random forest, gradient-boosted trees and logistic regression all beat a baseline that ranks
   sites by recent outages: about 3 in 10 of their daily alerts hit an outage, against 2.8 for

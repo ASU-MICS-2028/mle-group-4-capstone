@@ -1,7 +1,7 @@
 # Introduction {#sec:intro}
 
 Unplanned power outages are a daily cost of doing business and running a household in Accra. Ghana's
-2012-2015 electricity crisis made outages a national issue, and the evidence on their cost is consistent:
+2012--2015 electricity crisis made outages a national issue, and the evidence on their cost is consistent:
 for small and medium manufacturers, cutting outage days from about ten a month to zero could raise
 productivity by about 10%, and backup generators do not insulate firms from the loss
 [@abeberese2021productivity]; Ghanaian households report being willing to pay about 7% of their income for
@@ -24,7 +24,7 @@ in the next 24 hours?* A GridWatch site, two or three sensors under roughly one 
 unit of prediction, because it is a fixed place a crew can be sent to and because a site-level outage (all
 of its sensors off together) filters out the much more common case of a single customer unplugging a
 sensor. We frame this as supervised binary classification on time series, evaluated as a ranking under a
-fixed daily alert budget, with a temporal split (train 2019-2021, validate 2022, test 2023) so that every
+fixed daily alert budget, with a temporal split (train 2019--2021, validate 2022, test 2023) so that every
 model is judged on a year it has never seen.
 
 Our contributions are:
