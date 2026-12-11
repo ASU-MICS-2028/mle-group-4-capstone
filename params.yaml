@@ -118,7 +118,7 @@ splits:
 # Decision / evaluation settings (A and C)
 # -----------------------------------------------------------------------------
 decision:
-  alert_budget_per_day: 20       # alerts a crew can act on per day (A's cost matrix)
+  alert_budget_per_day: 10       # alerts a crew can act on per day (D-013, A, 2026-12-10)
   cost_false_negative: 10        # relative costs (A's cost matrix)
   cost_false_positive: 1
 
