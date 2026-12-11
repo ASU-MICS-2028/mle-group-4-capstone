@@ -417,13 +417,13 @@ pres.addSection({ title: "Models and results" });
 
 // ===================== 9. Cost and calibration =====================
 {
-  const s = slide("What it saves, and can the % be trusted?", "Cost per day saved against the recent-outages rule, 2023 test (wasted visit = 1)", "Models and results");
+  const s = slide("What it saves, and can the % be trusted?", "Each bar = how much cheaper the model is than the simple rule, per day (2023). 0 = no better than the rule", "Models and results");
   const ratios = [5, 10, 20];
-  s.addChart(pres.charts.BAR, LEARNED.map((m) => ({ name: LABEL[m], labels: ratios.map((r) => `Missed outage = ${r}× a wasted visit`), values: ratios.map((r) => saving(r, m)) })), {
+  s.addChart(pres.charts.BAR, LEARNED.map((m) => ({ name: LABEL[m], labels: ratios.map((r) => `A miss costs ${r}`), values: ratios.map((r) => saving(r, m)) })), {
     x: 0.6, y: 1.9, w: 7.4, h: 4.85, objectName: "cost_saving", barDir: "col", barGrouping: "clustered", barGapWidthPct: 60,
     ...chartText, chartColors: LEARNED.map((m) => COLOR[m]), showLegend: true, legendPos: "b",
     showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMinVal: 0,
-    valAxisTitle: "Saved per day vs the rule", showValAxisTitle: true, valAxisTitleFontSize: 12, valAxisTitleColor: MUTED, valAxisLabelFormatCode: "0",
+    valAxisTitle: "Cost saved per day vs the rule", showValAxisTitle: true, valAxisTitleFontSize: 12, valAxisTitleColor: MUTED, valAxisLabelFormatCode: "0",
   });
   const stat = (y, big, label, sub, name) => {
     card(s, 8.4, y, 4.3, 1.55, name);
@@ -433,13 +433,15 @@ pres.addSection({ title: "Models and results" });
   };
   stat(1.9, `1 every ${Math.round(1 / extraHitsPerDay)} days`, "extra outage caught, with the same 10 crews",
        `${LABEL[best]} vs the rule, 2023`, "stat_extra");
-  stat(3.6, `${noAlerts10.toFixed(0)} → ${cost10(best).toFixed(0)}`, "cost per day at 10:1: no alerts → model",
-       `rule: ${cost10("persistence_recent").toFixed(0)}; every saving's 95% CI is above 0`, "stat_cost");
+  stat(3.6, `${noAlerts10.toFixed(0)} → ${cost10("persistence_recent").toFixed(0)} → ${cost10(best).toFixed(0)}`, "daily cost: no alerts → rule → model",
+       "when a miss costs 10; every saving's 95% CI is above 0", "stat_cost");
   const eces = LEARNED.map((m) => num(T(m).ece));
   stat(5.3, `${Math.min(...eces).toFixed(3)}–${Math.max(...eces).toFixed(3)}`, "calibration error on 2023 (0 = perfect)",
        "a 5% score means about a 5% chance, at monitored sites", "stat_ece");
   notes(s, P.elise, "45 seconds",
-    "What does that gain mean in practice? Using our cost matrix, every model costs less per day than the rule, at every cost ratio, and every interval is above zero. " +
+    "What does that gain mean in practice? We give every mistake a cost: a wasted visit costs 1, a missed outage costs 5, 10 or 20, because we do not know the true price. " +
+    "We add up those costs for each day. Each bar is the rule's daily cost minus the model's, so zero would mean no better than the rule. " +
+    "Every bar is above zero: every model is cheaper than the rule, however we price a miss, and every interval is above zero. " +
     `Put plainly, with the same 10 crews the best model catches one extra outage about every ${Math.round(1 / extraHitsPerDay)} days. ` +
     "And the probabilities can be trusted: on 2023, when the model says 5%, it happens about 5% of the time. " +
     "That is why our app can show risk as a percentage. Micheal will now show whether neural networks do better.");
