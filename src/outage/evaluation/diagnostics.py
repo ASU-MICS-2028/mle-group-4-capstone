@@ -129,6 +129,8 @@ def error_by_district_figure(t: pd.DataFrame, budget: int, out_dir: Path,
     shown = order[:max_groups]
     t = t[t["district"].isin(shown)]
     models = [m for m in models if m in set(t["model"])]
+    if not models:
+        raise ValueError("none of the requested models is in the district table: nothing to plot")
     fig, ax = figure(7.0, 0.42 * len(shown) + 1.4)
     h = 0.8 / len(models)
     y0 = np.arange(len(shown))[::-1]

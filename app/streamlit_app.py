@@ -1,4 +1,4 @@
-"""Streamlit app (Member D): a utility planner picks a district and a date and sees
+"""Streamlit app: a utility planner picks a district and a date and sees
 outage risk for the next 24 hours, what it means, and the model's limitations.
 
 Run from the repository root:
@@ -21,12 +21,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import predictions as P  # noqa: E402
 
 # --------------------------------------------------------------------------- look & feel
-BAND_COLORS = {"High": "#B42318", "Elevated": "#B54708", "Typical": "#475467"}
+BAND_COLORS = {"High": "#B42318", "Elevated": "#B54708", "Normal": "#475467"}
 ACCENT, MUTED = "#0E7490", "#D0D5DD"
 _ST_VERSION = tuple(int(x) for x in st.__version__.split(".")[:2])
 FULL_WIDTH = {"width": "stretch"} if _ST_VERSION >= (1, 46) else {"use_container_width": True}
 
-st.set_page_config(page_title="Accra Outage Risk", page_icon="⚡", layout="wide")
+st.set_page_config(page_title="GridWatch Outage Risk", page_icon="⚡", layout="wide")
 st.markdown(
     """
     <style>
@@ -43,6 +43,9 @@ st.markdown(
 
 
 def badge(band: str) -> str:
+    if band == "Normal":  # nothing to act on: deliberately quiet
+        return ('<span class="badge" style="background:#F2F4F7;color:#475467;'
+                'border:1px solid #D0D5DD">Normal</span>')
     return f'<span class="badge" style="background:{BAND_COLORS[band]}">{band}</span>'
 
 
@@ -68,7 +71,7 @@ def fmt_score(x: float, as_prob: bool) -> str:
 def get_data():
     params, models_dir = P.load_settings()
     df, source, warnings = P.load(params, models_dir)
-    budget = int(params.get("decision", {}).get("alert_budget_per_day", 20))
+    budget = int(params.get("decision", {}).get("alert_budget_per_day", 10))
     df = P.add_alerts(df, budget)
     df["band"] = P.site_band(df)
     return params, df, P.district_day(df), source, warnings, budget
@@ -79,6 +82,13 @@ label_cfg = params.get("label", P.DEFAULT_PARAMS["label"])
 X_MIN = int(label_cfg.get("min_outage_minutes", 60))
 HORIZON = int(label_cfg.get("horizon_hours", 24))
 CUTOFF_HOUR = int(label_cfg.get("cutoff_hour", 6))
+_first = int(str(label_cfg.get("first_label_date", "2019"))[:4])
+_last = pd.Timestamp(params.get("splits", P.DEFAULT_PARAMS["splits"])["train_end"]).year - 1
+TRAIN_YEARS = f"{_first}–{_last}" if _last > _first else str(_first)
+_sites = preds.groupby("district")["site_id"].nunique().sort_values()
+MIN_SITES = 5  # below this many reporting sites a district average is mostly noise
+SPARSE = (", ".join(f"{d}: {n}" for d, n in _sites[_sites < MIN_SITES].items())
+          or f"fewer than {MIN_SITES} sites")
 
 # --------------------------------------------------------------------------- sidebar
 with st.sidebar:
@@ -99,13 +109,16 @@ with st.sidebar:
         help="Reveal the observed outcome for the selected day. A planner would not know this at 06:00.",
     )
     st.divider()
-    st.caption(f"**Data:** {source.label}")
-    if not source.is_demo and source.meta.get("git_commit"):
-        st.caption(f"Commit `{str(source.meta['git_commit'])[:8]}`")
-    if source.hidden_splits:
-        st.caption(f"Hidden: {', '.join(source.hidden_splits)} rows (scores on training data look "
-                   "better than real use).")
-    st.caption(f"Predictions cover {min_d:%d %b %Y} – {max_d:%d %b %Y}.")
+    st.caption(f"Dates available: {min_d:%d %b %Y} – {max_d:%d %b %Y}")
+    with st.expander("About the data"):
+        st.caption(f"**Source:** {source.label}")
+        if source.meta.get("files"):
+            st.caption("Files: " + ", ".join(f"`{f}`" for f in source.meta["files"]))
+        if source.meta.get("git_commit"):
+            st.caption(f"Model code commit: `{source.meta['git_commit']}`")
+        if source.hidden_splits:
+            st.caption(f"Not shown: {', '.join(source.hidden_splits)} period (the model learned from it, "
+                       "so its scores there look better than real use).")
 
 day = pd.Timestamp(day)
 m_preds = preds[preds["model"] == model]
@@ -119,7 +132,7 @@ st.title("⚡ Outage risk · next 24 hours")
 end = day + pd.Timedelta(hours=CUTOFF_HOUR + HORIZON)
 st.markdown(
     f'<div class="subtitle"><b>{district}</b> · {day:%a %d %b %Y}, {CUTOFF_HOUR:02d}:00 → '
-    f'{end:%a %H:%M} (Accra time) · outages of {X_MIN}+ minutes</div>',
+    f'{end:%a %H:%M} (Ghana time) · outages of {X_MIN}+ minutes</div>',
     unsafe_allow_html=True,
 )
 st.write("")
@@ -128,7 +141,15 @@ if source.is_demo:
         "**Demo mode: synthetic data.** No model predictions file was found, so these numbers are "
         "generated for illustration only and say nothing about real outages.", icon="🧪",
     )
-elif source.is_baseline:
+else:
+    years = sorted({d.year for d in (preds["date"].min(), preds["date"].max())})
+    period = "–".join(str(y) for y in years)
+    st.info(
+        f"**Replay of {period}.** These are the model's forecasts for past days it never saw while "
+        "learning. They show how a planner would have used it; this is **not a live forecast** for today.",
+        icon="⏪",
+    )
+if source.is_baseline:
     st.info(
         "**Baseline predictions only.** These are real GridWatch outcomes scored by a simple rule "
         "(*an outage recently means an outage soon*). No trained model is connected yet, so the "
@@ -165,7 +186,7 @@ with c2, st.container(border=True):
               help="Mean model score across the district's reporting sites.")
 with c3, st.container(border=True):
     st.metric("Crew alerts in district", f"{int(r['alerts'])} of {BUDGET}",
-              help=f"Each day the {BUDGET} highest-risk sites across all of Accra are flagged "
+              help=f"Each day the {BUDGET} highest-risk sites across all monitored sites are flagged "
                    "for crews (params.yaml: decision.alert_budget_per_day).")
 with c4, st.container(border=True):
     st.metric("Sites reporting", f"{int(r['sites'])} of {total_sites}",
@@ -177,7 +198,7 @@ position = rank_today.index(district) + 1
 band_text = {
     "High": "an unusually risky day: among the top 10 % of all district-days",
     "Elevated": "a riskier-than-usual day: in the top 30 % of district-days",
-    "Typical": "a normal day for this district",
+    "Normal": "a normal day for this district",
 }[r["band"]]
 lines = [
     f"**{district}** is ranked **#{position} of {len(rank_today)}** districts for "
@@ -185,13 +206,13 @@ lines = [
 ]
 if int(r["alerts"]) > 0:
     top = ", ".join(d_sites[d_sites["alert"]]["site_id"].head(5))
-    lines.append(f"**{int(r['alerts'])}** of today's {BUDGET} citywide crew alerts are here; start with **{top}**.")
+    lines.append(f"**{int(r['alerts'])}** of today's {BUDGET} crew alerts are here; start with **{top}**.")
 else:
-    lines.append(f"None of today's {BUDGET} citywide crew alerts fall in {district}; crews are better used elsewhere.")
+    lines.append(f"None of today's {BUDGET} crew alerts fall in {district}; crews are better used elsewhere.")
 if as_prob:
     lines.append(f"On average, a reporting site here has about a **{r['mean_score']:.0%}** chance of "
                  f"a {X_MIN}+ minute outage before {end:%H:%M} tomorrow (if the model is well calibrated).")
-if r["sites"] < 5:
+if r["sites"] < MIN_SITES:
     lines.append(f"⚠️ Only **{int(r['sites'])}** site(s) reporting: treat this district's number as very uncertain.")
 if hindsight:
     hit = int(d_sites["y"].sum())
@@ -234,40 +255,46 @@ with left:
 
 with right:
     st.subheader("All districts today")
-    bars = today.assign(selected=today["district"] == district)
+    bars = today.assign(selected=today["district"] == district, sparse=today["sites"] < MIN_SITES)
     bar_ch = alt.Chart(bars).mark_bar(cornerRadiusEnd=3).encode(
         x=alt.X("mean_score:Q", title="Average risk", axis=alt.Axis(format="%" if as_prob else "~g"),
                 scale=alt.Scale(domain=[0, float(bars["mean_score"].max()) * 1.12 or 1], nice=False)),
         y=alt.Y("district:N", sort="-x", title=None),
         color=alt.condition("datum.selected", alt.value(ACCENT), alt.value(MUTED)),
+        opacity=alt.condition("datum.sparse", alt.value(0.35), alt.value(1.0)),
         tooltip=["district:N", "band:N",
                  alt.Tooltip("mean_score:Q", title="avg risk", format=".1%" if as_prob else ".3g"),
                  alt.Tooltip("alerts:Q", title="crew alerts"), alt.Tooltip("sites:Q", title="sites reporting")],
     )
     labels = bar_ch.mark_text(align="left", dx=4, color="#344054").encode(
         text=alt.Text("alerts:Q", format="d"), color=alt.value("#344054"))
-    st.altair_chart(fit((bar_ch + labels).properties(height=300)), **FULL_WIDTH)
-    st.caption("Number at the end of each bar = crew alerts in that district.")
+    st.altair_chart(fit((bar_ch + labels).properties(height=max(300, 26 * len(bars)))), **FULL_WIDTH)
+    note = (f" Faded bars: fewer than {MIN_SITES} sites reporting, so their average is unreliable."
+            if bars["sparse"].any() else "")
+    st.caption("Number at the end of each bar = crew alerts in that district." + note)
 
 # --------------------------------------------------------------------------- site table
 st.subheader(f"Sites in {district}, highest risk first")
 table = pd.DataFrame({
     "Site": d_sites["site_id"],
-    "Risk": d_sites["score"],
+    "Risk": d_sites["score"] * 100 if as_prob else d_sites["score"],
     "Priority": d_sites["band"],
     "Crew alert": d_sites["alert"],
-    "Citywide rank": d_sites["citywide_rank"],
+    "Overall rank": d_sites["citywide_rank"],
 })
 if hindsight:
     table["Outage happened"] = d_sites["y"].astype(bool)
-risk_col = (st.column_config.ProgressColumn("Risk", format="percent", min_value=0.0, max_value=1.0)
+risk_col = (st.column_config.ProgressColumn("Risk", format="%.0f%%", min_value=0.0, max_value=100.0)
             if as_prob else st.column_config.NumberColumn("Risk score", format="%.3f"))
 st.dataframe(
     table, hide_index=True, height=min(420, 38 + 35 * len(table)), **FULL_WIDTH,
     column_config={
         "Risk": risk_col,
-        "Crew alert": st.column_config.CheckboxColumn("Crew alert", help=f"In today's citywide top {BUDGET}"),
-        "Citywide rank": st.column_config.NumberColumn("Citywide rank", help="1 = riskiest site in Accra today"),
+        "Crew alert": st.column_config.CheckboxColumn("Crew alert", help=f"In today's top {BUDGET} across all monitored sites"),
+        "Priority": st.column_config.TextColumn(
+            "Priority", help="Compared with all site-days for this model. On a quiet day a crew-alert "
+                             "site can still be Normal: it is among today's riskiest, not unusual overall."),
+        "Overall rank": st.column_config.NumberColumn("Overall rank", help="1 = riskiest monitored site today"),
     },
 )
 
@@ -276,9 +303,9 @@ with st.container(border=True):
     st.markdown("#### ⚠️ Limitations: read before acting")
     st.markdown(
         f"""
-- **A risk estimate, not a guarantee.** Many outages will come on days marked *Typical*, and many *High* days pass without one.
-- **Old data.** The model learned from GridWatch sensors in 2019–2020. The grid, demand and load-shedding schedules may have changed since.
-- **Limited coverage.** Only {preds['district'].nunique()} districts and a few hundred sensor sites. A district's number reflects *its sensor sites*, not every customer. Districts with few sites (e.g. Kwabenya) are very uncertain.
+- **A risk estimate, not a guarantee.** Many outages will come on days marked *Normal*, and many *High* days pass without one.
+- **Old data.** The model learned from GridWatch sensors in {TRAIN_YEARS}. The grid, demand and load-shedding schedules may have changed since.
+- **Limited coverage.** {preds['district'].nunique()} districts and {preds['site_id'].nunique():,} sensor sites. A district's number reflects *its sensor sites*, not every customer. Districts with few sites ({SPARSE}) are very uncertain.
 - **Silent sensors are invisible.** A site that stops reporting gets no forecast; that can happen during long outages.
 - **Unequal accuracy is possible.** The model may be more accurate in some districts than others; see the fairness review in the report before using it to allocate resources.
 - **Decision support only.** Use alongside feeder data, crew knowledge and customer reports. Do not use it to decide who receives power.
@@ -292,9 +319,9 @@ with st.expander("How this works"):
   (recent outages at the site and in its district, voltage, time patterns).
 - The **score** estimates the chance of an outage lasting **{X_MIN}+ minutes** in the next **{HORIZON} hours**
   (all devices at the site unpowered).
-- **Crew alerts:** the {BUDGET} highest-scoring sites across Accra each day; this is the list a crew could realistically visit.
+- **Crew alerts:** the {BUDGET} highest-scoring sites across all monitored sites each day; this is the list a crew could realistically visit.
 - **Risk level** compares today's district average with all district-days for this model:
-  top 10 % = *High*, next 20 % = *Elevated*, the rest = *Typical*.
+  top 10 % = *High*, next 20 % = *Elevated*, the rest = *Normal*.
 - Data: nLine GridWatch (CC BY-NC 4.0). No raw readings or personal data are shown in this app.
 """
     )

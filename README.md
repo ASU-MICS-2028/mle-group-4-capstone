@@ -54,9 +54,10 @@ licence and citation. Pipeline outputs are shared through Drive too:
 
 ```
 My Drive/
-├── nlinedata/           # raw GridWatch CSVs, one per day in year folders (read only; B uses it)
+├── nlinedata/           # raw GridWatch CSVs 2018-2020, one per day in year folders (read only; B uses it)
 └── ics553/
-    ├── processed/       # features_vN.parquet + .meta.json  → C and D read this
+    ├── ingested_2021_2023/  # A's ingest of 2021-2023 (Parquet per day + device_days + manifest); B copies to data/interim
+    ├── processed/       # features_vN.parquet + .meta.json + README  → C and D read this (current: features_v2)
     └── models/          # model files + predictions_vN.parquet (C) → D reads this
 ```
 
