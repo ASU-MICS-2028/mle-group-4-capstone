@@ -40,9 +40,9 @@ Metrics and diagnostics live in [`../evaluation/`](../evaluation/README.md).
 
 - [ ] Repo, shared Colab, seed utility, metrics skeleton (Sun)
 - [x] Persistence baselines `prev_day` and `recent` (`baselines.py`, tests: `tests/test_baselines.py`)
-- [x] Logistic regression tuned on val (`python -m outage.models.train logreg`, tests: `tests/test_models.py`): val PR-AUC 0.129 vs persistence 0.125, no clear difference
+- [x] Logistic regression tuned on val (`python -m outage.models.train logreg`, tests: `tests/test_models.py`): v2 val PR-AUC 0.207 vs persistence 0.191, recall@10 +0.011 [+0.005, +0.018] (selection-biased; final claim on test)
 - [ ] Temporal split check; PR-AUC and recall@budget on val (Mon 18:00)
-- [x] Random forest + LightGBM tuned on val (`python -m outage.models.train rf|lgbm`); all models in one table: `python -m outage.models.compare` → `report/tables/models/val_comparison_v1.csv`. No model clearly beats persistence on val
+- [x] Random forest + LightGBM tuned on val (`python -m outage.models.train rf|lgbm`); all models in one table: `python -m outage.models.compare` → `report/tables/models/val_comparison_v2.csv` (+ `cost_sensitivity_v2.csv`). All three beat persistence on val 2022 (RF PR-AUC 0.225, LightGBM 0.221); v1 results superseded
 - [ ] GRU with weighted loss, early stopping (Tue 20:00)
 - [ ] Decision tree (Gini) derivation; check A's logistic regression derivation (Tue 21:00)
 - [ ] Wednesday 12:00 gate: foundation model go/no-go

@@ -119,7 +119,10 @@ def main() -> None:
     models_dir = get_paths(params).models
     hps = {}
     for m in MODELS:
-        meta = models_dir / f"predictions_{m}_v{version}.parquet"
+        meta = models_dir / f"predictions_{m}_v{version}.meta.json"
+        if not meta.exists():
+            print(f"  skip {m}: not trained on v{version} (run outage.models.train {m})")
+            continue
         hps[m] = read_meta(meta)["hyperparameters"]     # chosen by train.py on the full window
     t = learning_curve(load_features(params), params, hps, seed, n_boot=params["evaluation"]["n_bootstrap"])
     out = REPO_ROOT / "report" / "tables" / "models" / f"learning_curve_v{version}.csv"

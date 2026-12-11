@@ -66,9 +66,12 @@ def alert_probability(df, alerts_per_day: int, day_col: str = "cutoff_ts", score
     if alerts_per_day < 1:
         raise ValueError("alerts_per_day must be >= 1")
     d = _pandas(df).reset_index(drop=True)
+    scores = d[score_col].to_numpy(float)          # once, not per day (the cost bootstrap calls this a lot)
+    if np.isnan(scores).any():
+        raise ValueError(f"{int(np.isnan(scores).sum())} NaN scores: a missing score cannot be ranked")
     p = np.zeros(len(d))
     for _, ix in d.groupby(day_col, sort=False).indices.items():
-        s = d[score_col].to_numpy(float)[ix]
+        s = scores[ix]
         if len(s) <= alerts_per_day:
             p[ix] = 1.0
             continue

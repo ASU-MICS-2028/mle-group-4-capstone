@@ -31,6 +31,9 @@ def load_predictions(params: dict, split: str = "val") -> dict[str, pd.DataFrame
     for path in sorted(get_paths(params).models.glob(pattern)):
         df = pl.read_parquet(path).filter(pl.col("split") == split).to_pandas()
         for name, d in df.groupby("model"):
+            if name in out:
+                raise ValueError(f"model name {name!r} appears in more than one predictions file ({path.name}); "
+                                 "give each model a unique name")
             out[name] = d.sort_values(["cutoff_ts", "site_id"]).reset_index(drop=True)
     return out
 
@@ -56,11 +59,18 @@ def check_same_rows(preds: dict[str, pd.DataFrame]) -> None:
             continue
         if d["score"].isna().any():
             problems.append(f"{name}: {int(d['score'].isna().sum())} NaN scores")
+        dup = int(d.duplicated(["site_id", "cutoff_ts"]).sum())
+        if dup:
+            problems.append(f"{name}: {dup:,} duplicated site-days (several seeds under one model name? "
+                            "average the seeds into one score per site-day first)")
+            continue
         k = set(key(d))
         if k != ref_keys:
             problems.append(f"{name}: {len(ref_keys - k):,} val site-days missing and {len(k - ref_keys):,} extra "
                             f"vs {ref_name} ({len(ref_keys):,} rows)")
-        elif len(d) == len(ref) and not (d["y"].to_numpy() == ref["y"].to_numpy()).all():
+        elif len(d) != len(ref):
+            problems.append(f"{name}: {len(d):,} rows vs {len(ref):,} in {ref_name}")
+        elif not (d["y"].to_numpy() == ref["y"].to_numpy()).all():
             problems.append(f"{name}: labels differ from {ref_name} on the same rows (wrong label version?)")
     if problems:
         raise ValueError("predictions are not comparable:\n  " + "\n  ".join(problems))
@@ -132,7 +142,7 @@ def cost_sensitivity(preds: dict[str, pd.DataFrame], budget: int, ratios: list[f
         for name, d in preds.items():
             pt, lo, hi = bootstrap_ci(d, fn, n=n_boot, seed=seed)
             row = {"ratio_fn_fp": r, "model": name, "cost_per_day": round(pt, 2), "cost_ci": f"[{lo:.2f}, {hi:.2f}]",
-                   "cost_no_alerts": round(no_alerts, 2), "saving_vs_no_alerts": round(1 - pt / no_alerts, 3)}
+                   "cost_no_alerts": round(no_alerts, 2), "saving_vs_no_alerts": round(1 - pt / no_alerts, 3) if no_alerts else float("nan")}
             if base is not None and name != BASELINE:
                 dpt, dlo, dhi = paired_bootstrap_diff(d, base, fn, n=n_boot, seed=seed)
                 row["vs_baseline"] = f"{dpt:+.2f} [{dlo:+.2f}, {dhi:+.2f}]"

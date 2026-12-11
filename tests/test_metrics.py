@@ -171,3 +171,10 @@ def test_summary_skips_ece_for_rules():
     from outage.evaluation.metrics import summary
     df = preds([(D1, 1, 1.0), (D1, 0, 0.0), (D2, 0, 1.0), (D2, 1, 0.0)])
     assert "ece" not in summary(df, 1, is_prob=False) and "ece" in summary(df, 1)
+
+
+def test_alert_probability_rejects_nan():
+    from outage.evaluation.metrics import alert_probability
+    df = preds([(D1, 1, float("nan")), (D1, 0, 0.5), (D2, 0, 0.1), (D2, 1, 0.2)])
+    with pytest.raises(ValueError, match="NaN"):
+        alert_probability(df, 1)
