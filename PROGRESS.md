@@ -13,7 +13,7 @@ _Last updated: 2026-12-10 23:30 by C (C rows and C handoffs only)_
 | 2026-12-09 | 2021-2023 data | A + B | ✅ A ingested 2021-2023 (1,095 days, same fingerprint) and added 46 missing 2018-2020 days to Drive; B rebuilt steps 4-9 → `features_v2` (10 Dec) |
 | 2026-12-09 | Label definition D-006: **site** level, X = 60 min, 24 h from 06:00 (evidence/step04_events). A and C to confirm; 2018 handling decided in step 6 | A + B + C | 🟨 accepted by B; re-checked on 2018-2023 (8.5 % positive, stable by year); used in A's problem formulation |
 | 2026-12-09 | Briefing for A, C, D: docs/team_notes/2026-12-09_B_to_A_C_D.md (answers needed before step 7) | A, C, D | 🟨 sent |
-| | Alert budget for sites | A | 🟨 A's report uses **10/day**; `params.yaml decision.alert_budget_per_day` still 20 → A to change |
+| | Alert budget for sites | A | ✅ **10/day** (D-013): `params.yaml decision.alert_budget_per_day` = 10 (PR #8) |
 | 2026-12-10 | Split dates (D-007) | team | ✅ final: train 2019-2021, validate 2022, test 2023, 24 h embargo (`features_v2`) |
 | | Censored-outage rule for labels (step 7) | A + C | ⬜ |
 | | Instructor approval of proposal | A | ⬜ |
@@ -39,13 +39,15 @@ _Last updated: 2026-12-10 23:30 by C (C rows and C handoffs only)_
 
 - ✅ Data quality checks on dropped columns (firmware, SD card, signal) + QC log; finding: firmware 26 hides outages (merged 10 Dec)
 - ✅ 2021-2023 ingest (1,095 days, 758M readings) + 46 missing 2018-2020 days added to Drive (10 Dec)
-- 🟨 Problem formulation + cost matrix draft (`report/draft/A_problem_formulation.md`, alert budget 10/day); [v1] numbers to refresh from v2
+- 🟨 Problem formulation + cost matrix draft (`report/draft/A_problem_formulation.md`, alert budget 10/day); v2 numbers in PR #11
+- ✅ Site geography (QC-10) + site location reference table (QC-11): `src/outage/site_locations.py`, output on Drive only, D-009 unchanged (PR #8)
+- ✅ Firmware-26 sensitivity check (QC-12): no effect on validation performance; recommend keeping the rows (PR #11)
 - 🟨 Related work (`knowledge/literature/related_work.md`)
 - ⬜ Instructor email + approval record
 - ⬜ Label meeting (with B, C) → `docs/label_definition.md`
 - ⬜ Intro, Related Work, Problem Formulation drafts
-- ⬜ Logistic regression derivation (checked by C)
-- ⬜ Results/Discussion/Limitations drafts
+- 🟨 Logistic regression derivation drafted (PR #11), C to check
+- 🟨 Limitations drafted (PR #11); ⬜ Results/Discussion
 - ⬜ Full report assembly · slides 1 & 6 · dry run · submission
 
 ## B · Data lead → [src/outage/data/README.md](src/outage/data/README.md)
