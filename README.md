@@ -2,11 +2,18 @@
 
 ICS553 Machine Learning Essentials · Final Capstone · Team of 4
 
-> **Decision supported:** a utility maintenance planner (e.g. ECG) deciding which districts or
-> feeders to inspect, or where to pre-position crews, for the next 24 hours.
+> **Decision supported:** an ECG maintenance planner in Accra deciding, each morning, which **10 transformer
+> areas (GridWatch sites)** to inspect or pre-position crews at for the next 24 hours. The app also
+> summarises the alerted sites by district.
 >
-> **ML task:** binary classification on time series. Will a sensor have an outage longer than
-> X minutes in the next 24 hours? Temporal validation, grouped by sensor.
+> **ML task:** binary classification on time series. Will a **site** have a new outage of **≥ 60 minutes**
+> starting between 06:00 and 06:00 the next day? Temporal validation: train ≤ 2021, validate 2022,
+> test 2023 (24 h gap between splits; site folds for grouped checks).
+>
+> A **site** is 2-3 GridWatch sensors under roughly one local transformer; it is in outage when all its
+> reporting sensors (at least 2) lose power. Details: [problem formulation](report/draft/A_problem_formulation.md),
+> [label definition](docs/label_definition.md), decisions D-006, D-007, D-013 in
+> [knowledge/decisions/](knowledge/decisions/README.md).
 
 **Progress board:** [PROGRESS.md](PROGRESS.md) · **Team rules:** [CONTRIBUTING.md](CONTRIBUTING.md) ·
 **Execution plan:** `ICS553_Capstone_Execution_Plan.pdf`
