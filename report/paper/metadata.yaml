@@ -7,9 +7,20 @@ author:
     \IEEEauthorblockA{ICS553 Machine Learning Essentials, Group 4\\
     MSc/MPhil Intelligent Computing Systems, Ashesi University, Ghana}
 abstract: |
-  TODO (A, after the final results): one paragraph, 150-250 words, no citations, equations or footnotes
-  (IEEE style). Problem and decision-maker; data; method; headline 2023 test result against persistence;
-  fairness finding; limitations.
+  Electricity outages impose daily costs on households and firms in Ghana, yet utility planners in Accra learn
+  of low-voltage outages mainly from customer calls. We ask whether open customer-side sensor data can tell a
+  maintenance planner, each morning, which 10 transformer areas are most likely to have an outage of at least
+  one hour in the next 24 hours. Using nLine's GridWatch data, we build a reproducible pipeline that turns
+  2,010 days of raw readings into 414,865 labelled site-days across 447 sites, where a site is two or three
+  sensors under roughly one transformer and an outage requires all of them to lose power. Models are trained
+  on 2019-2021, selected on 2022 and tested once on 2023, and judged as a ranking under a fixed budget of 10
+  alerts a day, with a cost matrix that values a missed outage at ten times a wasted crew visit. On the 2023
+  test year, random forest, gradient-boosted trees and logistic regression all beat a baseline that ranks
+  sites by recent outages: about 3 in 10 of their daily alerts hit an outage, against 2.8 for
+  persistence, and they cost less at every cost ratio tested. The gain is modest, and the models are close to
+  one another. Data-quality checks show that outage counts are a lower bound, since sensors fall silent when
+  power is lost, and that the instrumented sites are not a random sample of the grid. Scores should therefore
+  rank sites for inspection, not be read as outage probabilities.
 keywords: "Electricity reliability, outage forecasting, temporal validation, imbalanced classification, decision support, Ghana"
 documentclass: IEEEtran
 classoption:
