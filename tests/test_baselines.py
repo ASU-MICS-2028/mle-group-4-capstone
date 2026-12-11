@@ -75,3 +75,16 @@ def test_check_same_rows_flags_duplicate_seeds():
     three_seeds = pd.concat([base] * 3, ignore_index=True)
     with pytest.raises(ValueError, match="duplicated site-days"):
         check_same_rows({"persistence_recent": base, "gru": three_seeds})
+
+
+def test_check_same_rows_flags_incomplete_reference():
+    import pandas as pd
+    import pytest
+
+    from outage.models.compare import check_same_rows
+    days = pd.to_datetime(["2022-01-02", "2022-01-02", "2022-01-03"])
+    base = pd.DataFrame({"site_id": [1, 2, 1], "cutoff_ts": days, "y": [0, 1, 1], "score": [.1, .2, .3]})
+    check_same_rows({"persistence_recent": base, "m": base.copy()}, expected_rows=3)   # full split: fine
+    with pytest.raises(ValueError, match="features has 4"):
+        # every model (baseline included) misses the same site-day: only the expected count catches it
+        check_same_rows({"persistence_recent": base, "m": base.copy()}, expected_rows=4)
