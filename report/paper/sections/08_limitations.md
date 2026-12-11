@@ -38,4 +38,7 @@ be quoted as the chance of an outage, unless recalibrated.
 use by a utility would need an agreement with nLine, and site locations, which may coincide with
 participants' homes, would need privacy safeguards.
 
-**TODO (C): final test-set comparison with persistence, replacing the earlier 2019-2020 result.**
+*The gain over persistence is modest.* On the 2023 test year the classical models catch 10.9-11.3% of outages
+within 10 daily alerts, against 10.0% for persistence; the paired intervals exclude zero, but the models are
+close to each other and to the baseline. Much of the predictable signal is recent outage history, which
+persistence already uses. The neural networks have not yet been scored on the test year (Section VI).
