@@ -1,6 +1,6 @@
 # `fairness/`: disaggregated evaluation and mitigation
 
-**Owner:** D (Ethics & communication lead) · **Reviewer:** B · **Status:** 🟡 built by A for D on 11 Dec 2026 (D to check)
+**Owner:** D (Ethics & communication lead) · **Reviewer:** B · **Status:** ✅ done, 11 Dec 2026
 
 Run: `python -m outage.fairness.run` (reads saved 2022/2023 predictions and the device-day tables; about 6 s).
 

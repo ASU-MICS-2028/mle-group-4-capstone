@@ -1,9 +1,5 @@
 # Discussion and Ethical and Fairness Review {#sec:ethics}
 
-<!-- DRAFT: discussion (A) and ethics (D) for Elise to check and rewrite in her own words. Numbers from
-report/tables/fairness/*.csv (python -m outage.fairness.run, 11 Dec 2026); regulations checked against
-GhaLII, the Parliament of Ghana repository and the ESMAP RISE copy of L.I. 1935 on 11 Dec 2026. -->
-
 ## What the Results Mean for the Planner
 
 The models improve a hard task by a small, consistent margin. A planner who follows the list gets about 3 hits

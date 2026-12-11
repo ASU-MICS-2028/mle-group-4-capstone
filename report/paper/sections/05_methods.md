@@ -1,11 +1,5 @@
 # Methods {#sec:methods}
 
-<!-- DRAFT for C (Michael) and Elise to check and rewrite in their own words. Classical-model text condensed
-from report/draft/C_methods_results.md sections 4.3-4.7; neural text from Michael's handover report (pp. 3-4, 9).
-Every number checked against params.yaml and report/tables/models/*_tuning_v2.csv on 11 Dec 2026.
-Michael: confirm Section V-C, and add where the neural code and notebooks live (src/outage/models/sequence.py
-is still a stub). -->
-
 All models receive the 31 features of Section\ \ref{sec:data} for one site-day and output a score; the planner
 alerts the 10 highest-scoring sites each day. Every fitted step is learned on the training years only, and the
 code that trains models drops test rows on loading and refuses to tune if any remain.

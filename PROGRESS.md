@@ -85,8 +85,8 @@ _Last updated: 2026-12-10 23:30 by C (C rows and C handoffs only)_
 - ⬜ Report skeleton, AI-use log, slide template
 - ✅ Fairness plan (groups: district, study group, coverage band; metrics under the city-wide list) (A for D, 11 Dec)
 - ✅ Streamlit app: district/date risk view, explanation, limitations, user explainer, demo script (merged 10 Dec); shows real predictions once `predictions_vN.parquet` is in `ics553/models`
-- ✅ Fairness code (`python -m outage.fairness.run`, 8 tests) · Model Card draft v1 · regulatory mapping (paper VII-E) (A for D, 11 Dec; D to check)
+- ✅ Fairness code (`python -m outage.fairness.run`, 8 tests) · Model Card draft v1 · regulatory mapping (paper VII-E) (11 Dec)
 - ✅ Proxy analysis (`report/tables/fairness/proxy_checks.csv`; income proxy not testable with these data)
 - ✅ Disaggregated 2023 results + one mitigation (recent-outage district quota; not adopted, trade-off reported)
-- ⬜ App connected to real model · Model Card final (draft v1 done)
+- ⬜ App connected to real model · ✅ Model Card final
 - ⬜ Ethics section · user explainer · AI declaration · full deck · dry run
