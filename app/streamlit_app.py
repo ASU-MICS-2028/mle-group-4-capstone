@@ -77,6 +77,12 @@ def get_data():
     return params, df, P.district_day(df), source, warnings, budget
 
 
+@st.cache_data(show_spinner=False)
+def get_quality(model: str):
+    """How well the crew list worked for this model, overall and per district (evaluation period)."""
+    return P.performance(preds, model, BUDGET), P.district_reliability(preds, model)
+
+
 params, preds, dd, source, load_warnings, BUDGET = get_data()
 label_cfg = params.get("label", P.DEFAULT_PARAMS["label"])
 X_MIN = int(label_cfg.get("min_outage_minutes", 60))
@@ -103,7 +109,9 @@ with st.sidebar:
                         help=f"Forecast made at {CUTOFF_HOUR:02d}:00 on this day for the next {HORIZON} h.")
     models = P.model_order(preds["model"].unique())
     model = st.selectbox("Model", models, format_func=P.model_label, disabled=len(models) == 1,
-                         help="Compare the main model with the simple persistence baselines.")
+                         help="LightGBM is shown by default. Random forest and logistic regression scored within about "
+                              "one point of it on the 2023 test, so the three are equally good choices. The "
+                              "persistence rules are the simple 'recent outages' yardsticks.")
     hindsight = st.toggle(
         "Show what actually happened", value=False,
         help="Reveal the observed outcome for the selected day. A planner would not know this at 06:00.",
@@ -121,6 +129,7 @@ with st.sidebar:
                        "so its scores there look better than real use).")
 
 day = pd.Timestamp(day)
+perf, rel = get_quality(model)
 m_preds = preds[preds["model"] == model]
 as_prob = P.scores_are_probabilities(m_preds)
 m_dd = dd[dd["model"] == model]
@@ -144,9 +153,12 @@ if source.is_demo:
 else:
     years = sorted({d.year for d in (preds["date"].min(), preds["date"].max())})
     period = "–".join(str(y) for y in years)
+    shows_2022 = "val" in set(preds["split"])
     st.info(
-        f"**Replay of {period}.** These are the model's forecasts for past days it never saw while "
-        "learning. They show how a planner would have used it; this is **not a live forecast** for today.",
+        f"**Replay of {period}.** These are the model's forecasts for past days it was not trained on. "
+        "They show how a planner would have used it; this is **not a live forecast** for today."
+        + (" 2022 was used to choose the model's settings, so its 2022 results are slightly flattering; "
+           "2023 is the fair test." if shows_2022 else ""),
         icon="⏪",
     )
 if source.is_baseline:
@@ -210,14 +222,40 @@ if int(r["alerts"]) > 0:
 else:
     lines.append(f"None of today's {BUDGET} crew alerts fall in {district}; crews are better used elsewhere.")
 if as_prob:
+    gap = perf.get("calibration_gap", float("nan"))
+    trust = (f" Over the replay period, predicted chances matched how often outages really happened to within about "
+             f"{gap * 100:.0f} percentage points, so the % can be read at face value."
+             if pd.notna(gap) and gap <= 0.03 else " (if the model is well calibrated).")
     lines.append(f"On average, a reporting site here has about a **{r['mean_score']:.0%}** chance of "
-                 f"a {X_MIN}+ minute outage before {end:%H:%M} tomorrow (if the model is well calibrated).")
+                 f"a {X_MIN}+ minute outage before {end:%H:%M} tomorrow.{trust}")
+note = P.district_note(rel, district, perf.get("recall", float("nan"))) if perf else None
+if note and not source.is_demo:
+    lines.append(f"🎯 {note}")
 if r["sites"] < MIN_SITES:
     lines.append(f"⚠️ Only **{int(r['sites'])}** site(s) reporting: treat this district's number as very uncertain.")
 if hindsight:
     hit = int(d_sites["y"].sum())
     lines.append(f"**In hindsight:** {hit} of {int(r['sites'])} sites had a {X_MIN}+ minute outage.")
 st.info("  \n".join(lines), icon="💬")
+
+# --------------------------------------------------------------------------- how good is it?
+if perf and not source.is_demo:
+    period = {"test": "2023, a year never used to build or choose the model",
+              "val": "2022, the year used to choose the model's settings (slightly flattering)"}[perf["split"]]
+    with st.container(border=True):
+        st.markdown(f"#### How reliable is the crew list? ({P.model_label(model)})")
+        q1, q2, q3 = st.columns(3)
+        q1.metric("Alerts that hit a real outage", f"{perf['hits_per_10']:.1f} in 10",
+                  help=f"Of the {BUDGET} sites alerted each day, how many had a {X_MIN}+ minute outage.")
+        q2.metric("Picking sites at random", f"{perf['random_per_10']:.1f} in 10",
+                  help="What 10 randomly chosen sites would hit: the share of site-days with an outage.")
+        miss = 1 - perf["recall"]
+        q3.metric("Outages on the alert list", f"{perf['recall']:.0%}",
+                  help="Share of all outages that were among the day's crew alerts.")
+        st.caption(f"Measured on {period}: {perf['days']} days, {perf['outages']:,} outages. "
+                   f"The list is far better than chance, but about **{miss:.0%} of outages are not on it**, "
+                   "because most outages give no warning sign in the data. Treat it as a way to prioritise, "
+                   "not as a forecast of every outage.")
 
 # --------------------------------------------------------------------------- charts
 left, right = st.columns([3, 2], gap="large")
@@ -251,7 +289,17 @@ with left:
     else:        # different scales: score on top, observed outcomes below
         st.altair_chart(fit(line_chart(series[0], "~g", 190, [ACCENT]) + rule), **FULL_WIDTH)
         st.altair_chart(fit(line_chart(observed, "%", 130, ["#F79009"]) + rule), **FULL_WIDTH)
-    st.caption("Dashed line = selected day. Past outcomes are shown because a planner knows them by the morning.")
+    if as_prob:
+        st.caption("**How to read it:** each dot is one day in this district over the last 60 days. "
+                   "**Blue** = the model's average predicted chance of an outage for a site here. "
+                   "**Orange** = the share of sites here that really had an outage that day (known the next morning). "
+                   "Orange jumps around because a district has only a few sites: one outage at 1 of 8 sites is 12.5%. "
+                   "What matters is that blue tends to rise when orange has been spiking. "
+                   "The dashed line on the right is the selected day.")
+    else:
+        st.caption("**How to read it:** each dot is one day in this district over the last 60 days. "
+                   "Top: the model's average risk score. Bottom: the share of sites that really had an outage. "
+                   "The dashed line on the right is the selected day.")
 
 with right:
     st.subheader("All districts today")
@@ -271,7 +319,10 @@ with right:
     st.altair_chart(fit((bar_ch + labels).properties(height=max(300, 26 * len(bars)))), **FULL_WIDTH)
     note = (f" Faded bars: fewer than {MIN_SITES} sites reporting, so their average is unreliable."
             if bars["sparse"].any() else "")
-    st.caption("Number at the end of each bar = crew alerts in that district." + note)
+    st.caption("**How to read it:** one bar per district, sorted from highest to lowest average risk today. "
+               "Longer bar = higher risk. Your district is the dark bar. "
+               "The number at the end is how many of today's crew alerts land in that district, "
+               "so a long bar can still show 0: its sites ranked just below the city-wide top list." + note)
 
 # --------------------------------------------------------------------------- site table
 st.subheader(f"Sites in {district}, highest risk first")
@@ -299,15 +350,24 @@ st.dataframe(
 )
 
 # --------------------------------------------------------------------------- limitations
+UNEQUAL = "The model may be more accurate in some districts than others."
+if perf and not source.is_demo and len(rel):
+    big = rel[rel["outages"] >= P.MIN_DISTRICT_OUTAGES]
+    strong = ", ".join(big.loc[big["recall"] >= 1.5 * perf["recall"], "district"])
+    weak = ", ".join(big.loc[big["recall"] < big["recall_baseline"] - 0.01, "district"])
+    UNEQUAL = " ".join(filter(None, [
+        f"It works best in {strong}." if strong else "",
+        f"It catches fewer outages than the simple *recent outages* rule in {weak}." if weak else "",
+    ])) or UNEQUAL
 with st.container(border=True):
     st.markdown("#### ⚠️ Limitations: read before acting")
     st.markdown(
         f"""
-- **A risk estimate, not a guarantee.** Many outages will come on days marked *Normal*, and many *High* days pass without one.
+- **A risk estimate, not a guarantee.** {f"Only about {perf['recall']:.0%} of outages were on the crew alert list over the replay period, and about {10 - perf['hits_per_10']:.0f} in 10 alerts were false alarms." if perf and not source.is_demo else "Many outages will come on days marked *Normal*, and many *High* days pass without one."}
 - **Old data.** The model learned from GridWatch sensors in {TRAIN_YEARS}. The grid, demand and load-shedding schedules may have changed since.
 - **Limited coverage.** {preds['district'].nunique()} districts and {preds['site_id'].nunique():,} sensor sites. A district's number reflects *its sensor sites*, not every customer. Districts with few sites ({SPARSE}) are very uncertain.
 - **Silent sensors are invisible.** A site that stops reporting gets no forecast; that can happen during long outages.
-- **Unequal accuracy is possible.** The model may be more accurate in some districts than others; see the fairness review in the report before using it to allocate resources.
+- **Unequal accuracy across districts.** {UNEQUAL} See the fairness review in the report before using it to allocate resources.
 - **Decision support only.** Use alongside feeder data, crew knowledge and customer reports. Do not use it to decide who receives power.
 """
     )
@@ -316,7 +376,8 @@ with st.expander("How this works"):
     st.markdown(
         f"""
 - Each morning at **{CUTOFF_HOUR:02d}:00**, the model scores every reporting sensor site using only past data
-  (recent outages at the site and in its district, voltage, time patterns).
+  (recent outages at the site and in its district, voltage, time patterns). Every reporting site gets a score,
+  even one with patchy sensors or a short history: the model does not need a long unbroken run of days.
 - The **score** estimates the chance of an outage lasting **{X_MIN}+ minutes** in the next **{HORIZON} hours**
   (all devices at the site unpowered).
 - **Crew alerts:** the {BUDGET} highest-scoring sites across all monitored sites each day; this is the list a crew could realistically visit.

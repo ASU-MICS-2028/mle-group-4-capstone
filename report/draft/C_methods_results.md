@@ -1,6 +1,6 @@
 # Report sections (draft): Methods · Results and Diagnostics
 
-**Author:** Member C (Modelling lead) · **Status:** DRAFT v0.2, 10 Dec 2026 · **For:** A (report assembly)
+**Author:** Member C (Modelling lead) · **Status:** DRAFT v0.3, 11 Dec 2026 · **For:** A (report assembly)
 **Data version:** `features_v2` (2019-2023, final split D-007: train 2019-2021, validation 2022, test 2023).
 The earlier run on `features_v1` (2019-2020) is kept in section 5.8 as a comparison, not as a result.
 
@@ -329,26 +329,101 @@ What this shows:
 4. **More data improves the ranking, not the alert list.** At 10 alerts a day recall hardly moves with more
    data, so for the planner's decision the gain from extra years is small.
 
-### 5.9 Test set
+### 5.9 Test set: 2023, scored once
 
-*[To be filled once, after the final model and budget are fixed: Table 5.1 on 2023 with CIs, the cost table,
-and the district breakdown. This is where the "beats persistence or not" claim is made (section 4.5).]*
+The settings chosen on 2022 were frozen, the models were refit on 2019-2021, and the 2023 test set was scored
+**once** (`python -m outage.models.predict --final`, run by A on 11 Dec 2026, with a guard that refuses a second
+run; record in `evidence/step10_test/`). Then `python -m outage.models.compare --split test` built the tables
+below, with the same metrics and the same day-block bootstrap as on validation. 2023 has 125,984 site-days,
+8.0 % with an outage, at 435 sites.
 
-### 5.10 Summary for the Discussion (handoff to A)
+**Table 5.9. Final test results, 2023** (`test_comparison_v2.csv`). The difference column is against the 7-day
+persistence rule, paired by day.
 
-1. On validation 2022, logistic regression, random forest and LightGBM all beat the 7-day persistence rule:
-   about 3.0 vs 2.7 correct alerts out of 10 a day, or 11 % vs 9.8 % of outages alerted. The gain is small but holds under every cost ratio (5:1, 10:1, 20:1). The final
-   claim waits for the test set (selection bias, section 4.5).
-2. The three models are practically tied at 10 alerts a day. Logistic regression is the simplest and most
-   explainable, and gives almost all of the gain.
+| Model | PR-AUC [95 % CI] | vs persistence | Recall@10 | vs persistence | Correct alerts out of 10 | ECE |
+|---|---|---|---|---|---|---|
+| Random forest | 0.194 [0.181, 0.208] | +0.028 [+0.020, +0.036] | 0.113 | +0.013 [+0.007, +0.019] | 3.2 | 0.016 |
+| LightGBM | 0.190 [0.179, 0.205] | +0.025 [+0.015, +0.035] | 0.110 | +0.010 [+0.004, +0.016] | 3.1 | 0.016 |
+| Logistic regression | 0.181 [0.169, 0.196] | +0.015 [+0.007, +0.024] | 0.109 | +0.009 [+0.003, +0.015] | 3.0 | 0.009 |
+| Persistence, 7 days | 0.166 [0.153, 0.181] | | 0.100 | | 2.8 | |
+| Persistence, yesterday | 0.099 [0.090, 0.109] | −0.067 | 0.072 | −0.029 | 2.0 | |
+
+Random pick: 0.8 correct alerts out of 10.
+
+**Cost** (`cost_sensitivity_test_v2.csv`, cost per day with c_FP = 1). At 10:1, no alerts costs 278.9 a day
+and the 7-day rule 258.1. The models save a further 2.6 (logistic regression) to 3.9 (random forest) a day
+against the rule, and every interval excludes zero. The same holds at 5:1 (−1.4 to −2.1) and 20:1 (−5.0 to
+−7.5).
+
+**What the test says.**
+
+1. **The validation result holds on an unseen year.** All three models beat the persistence rule on PR-AUC,
+   on recall at 10 alerts a day, and on cost at every ratio. Every interval is above zero. This is the claim
+   section 4.5 reserved for the test set.
+2. **The models are still tied.** Their intervals overlap; random forest is highest on every ranking measure but not
+   clearly. The validation choice (LightGBM, best calibrated on 2022) is not overturned.
+3. **Scores drop a little from 2022 to 2023** (random forest PR-AUC 0.225 → 0.194). That is partly the
+   selection bias of section 4.5 and partly a harder year; the rule drops too (0.191 → 0.166), so the
+   *gap* to the rule is about the same.
+4. **Calibration holds.** ECE is 0.009-0.016, so a 5 % score still means about a 5 % chance on 2023, for
+   monitored sites.
+5. **The limit is unchanged:** about 89 % of outages are not on the list of 10 a day.
+
+The district breakdown on 2023 was not recomputed; section 5.7 (validation) is the district evidence.
+
+### 5.10 Agreement with the neural-network experiments
+
+Micheal Boadi ran a separate set of experiments on the same `features_v2` table and the same years
+(*GridWatch_V2_Experiments_Team_Handover_Report.pdf* in `report/draft/`): an MLP, GRU, LSTM and 1D-CNN
+(3 seeds each), ablations, and two pretrained time-series models (Chronos). **His numbers are not in Table
+5.9**, for three reasons:
+
+- he scored a different set of rows: sequence models need 3 or more consecutive days, so 116,153 of the
+  125,984 test rows;
+- he used a different alert budget (10 % of sites a day, about 35 alerts, not 10);
+- his archive records that the 2023 test was opened before selection was frozen.
+
+So his 2023 results are **exploratory**. The direction of his findings still matches ours, which makes both
+stronger:
+
+| Question | Neural-network experiments | Classical models (this section) |
+|---|---|---|
+| Do learned models beat a naive rule? | Yes: MLP test AP 0.169 vs 0.094 for yesterday's outage | Yes: 0.181-0.194 vs 0.166 for the 7-day rule (0.099 for yesterday) |
+| Does more complexity help? | No: MLP, GRU, LSTM, CNN and weighted logistic regression all within about 0.01 (0.166-0.174) | No: logistic regression, random forest and LightGBM tied |
+| Does more training history help? | Yes: 2019-21 beats 2019-20 by +0.014 AP [+0.006, +0.023] | Yes: learning curve, section 5.8 |
+| Which features matter? | Outage history alone (8 features) is as good as all 31; voltage adds nothing reliable | Outage history dominates the importances (5.6) |
+| Does class weighting help? | No: it does not improve AP and makes probabilities much worse (Brier 0.069 → 0.21) | No: `balanced` logreg had ECE ≈ 0.36 vs 0.008-0.015 (4.4) |
+| Do pretrained time-series models help? | No: Chronos does no better than a simple historical average | Not tested |
+
+Two of his findings add to ours:
+
+- **Coverage.** Sequence models must skip site-days without enough consecutive history. They keep 99 % of
+  rows at well-covered sites but only 79 % at poorly covered ones; with a 14-day window, 89 % vs 37 %. Our
+  classical models score **every** reporting site-day, so they do not quietly drop the sites with patchy
+  sensors. This is a fairness argument for the classical models (input to section 7).
+- **Drift by month.** His 2023 AP ranges from about 0.12 (November) to 0.24 (February). Performance
+  depends on the season, so a deployed model would need monitoring.
+
+### 5.11 Summary for the Discussion (handoff to A)
+
+1. On the 2023 test, scored once, logistic regression, random forest and LightGBM all beat the 7-day
+   persistence rule: about 3.0-3.2 vs 2.8 correct alerts out of 10 a day, or 11 % vs 10 % of outages
+   alerted, with every interval above zero and lower cost at 5:1, 10:1 and 20:1. Validation 2022 showed the
+   same (3.0 vs 2.7).
+2. The three models are practically tied. Logistic regression is the simplest and most explainable, and
+   gives most of the gain. Separate neural-network experiments (5.10) reach the same conclusion: more
+   complexity does not help.
 3. The models mainly re-use the site's recent outage history, combined better than the fixed rule does.
    Sensor coverage also carries signal and needs checking.
-4. Scores are well calibrated and can be shown as probabilities.
+4. Scores are well calibrated on both 2022 and 2023 and can be shown as probabilities, for monitored sites.
 5. Service is uneven: the gain comes mostly from Mampong and Makola, and in Legon, Kwabenya and Kasoa South
-   the models alert fewer outages than the rule (input to section 7).
+   the models alert fewer outages than the rule (input to section 7). Classical models score every site,
+   including poorly covered ones that sequence models skip.
 6. Moving from `features_v1` to `features_v2` turned "no better than the rule" into "better than the rule".
    The learning curve shows this was mostly a bigger and more reliable validation year, plus enough data for
-   the tree models; older years (2019-2020) add little once a full recent year is available.
+   the tree models; the neural-network history ablation agrees that more years help.
+7. The honest limit: about 9 in 10 outages are not on a list of 10 alerts a day, because most outages give no
+   warning sign in these data.
 
 ---
 

@@ -269,6 +269,90 @@ def scores_are_probabilities(df: pd.DataFrame) -> bool:
     return bool(df["score"].between(0, 1).all() and df["score"].nunique() > 2)
 
 
+# --------------------------------------------------------------------------- how good is the model?
+def evaluation_split(d: pd.DataFrame) -> str | None:
+    """The fairest period to judge a model on: test (2023, never used for any choice) if present,
+    else validation (2022, used to choose settings, so slightly optimistic)."""
+    for split in ("test", "val"):
+        if (d["split"] == split).any():
+            return split
+    return None
+
+
+def performance(df: pd.DataFrame, model: str, budget: int) -> dict:
+    """What the crew list achieved for one model over its evaluation period. Needs add_alerts() first.
+
+    hits_per_10: of every 10 alerts, how many sites really had an outage (precision x 10)
+    recall: share of all outages that were on the alert list
+    random_per_10: what picking 10 sites at random would hit (outage rate x 10)
+    calibration_gap: mean |predicted - observed| over 10 equal-size score bins (probability models only)
+    """
+    d = df[df["model"] == model]
+    split = evaluation_split(d)
+    if split is None:
+        return {}
+    d = d[d["split"] == split]
+    alerts = d[d["alert"]]
+    outages = int(d["y"].sum())
+    out = {
+        "split": split, "days": int(d["date"].nunique()), "outages": outages,
+        "hits_per_10": 10 * float(alerts["y"].mean()) if len(alerts) else float("nan"),
+        "recall": float(alerts["y"].sum()) / outages if outages else float("nan"),
+        "random_per_10": 10 * float(d["y"].mean()),
+        "calibration_gap": float("nan"),
+    }
+    if scores_are_probabilities(d) and len(d) >= 100:
+        bins = pd.qcut(d["score"].rank(method="first"), 10, labels=False)
+        g = d.groupby(bins).agg(pred=("score", "mean"), obs=("y", "mean"))
+        out["calibration_gap"] = float((g["pred"] - g["obs"]).abs().mean())
+    return out
+
+
+MIN_DISTRICT_OUTAGES = 100   # below this, a district's recall is too noisy to describe
+
+
+def district_reliability(df: pd.DataFrame, model: str, baseline: str = "persistence_recent") -> pd.DataFrame:
+    """Per district, over the model's evaluation period: outages, and the share of them that were on the
+    city-wide alert list for the model and for the simple rule. Needs add_alerts() first."""
+    d = df[df["model"].isin([model, baseline])]
+    split = evaluation_split(d[d["model"] == model])
+    if split is None:
+        return pd.DataFrame(columns=["district", "outages", "recall", "recall_baseline"])
+    d = d[(d["split"] == split) & (d["y"] == 1)]
+    g = d.groupby(["district", "model"])["alert"].agg(["sum", "size"]).reset_index()
+    wide = g.pivot(index="district", columns="model", values=["sum", "size"])
+    res = pd.DataFrame({"outages": wide[("size", model)]})
+    res["recall"] = wide[("sum", model)] / res["outages"]
+    res["recall_baseline"] = (wide[("sum", baseline)] / wide[("size", baseline)]
+                              if ("sum", baseline) in wide.columns else float("nan"))
+    return res.reset_index()
+
+
+def district_note(rel: pd.DataFrame, district: str, overall_recall: float) -> str | None:
+    """One sentence on how well the model serves this district, or None when there is nothing to say."""
+    r = rel[rel["district"] == district]
+    if r.empty:
+        return None
+    r = r.iloc[0]
+    if r["outages"] < MIN_DISTRICT_OUTAGES:
+        return (f"Only {int(r['outages'])} outages here in the period shown: too few to say how well the "
+                "model works in this district.")
+    if pd.notna(r["recall_baseline"]) and r["recall"] < r["recall_baseline"] - 0.01:
+        return (f"Weak spot: in this district the model put **{r['recall']:.0%}** of outages on the alert "
+                f"list, fewer than the simple *recent outages* rule (**{r['recall_baseline']:.0%}**). "
+                "Lean on local knowledge here.")
+    if pd.notna(r["recall_baseline"]) and r["recall_baseline"] > 0 and r["recall"] >= 1.5 * r["recall_baseline"]:
+        return (f"Here the model helps most: it put **{r['recall']:.0%}** of outages on the alert list, against "
+                f"**{r['recall_baseline']:.0%}** for the simple *recent outages* rule.")
+    if r["recall"] >= 1.5 * overall_recall:
+        return (f"Strong spot: the model put **{r['recall']:.0%}** of this district's outages on the alert "
+                f"list, against {overall_recall:.0%} city-wide.")
+    if r["recall"] < 0.5 * overall_recall:
+        return (f"Few of this district's outages reach the city-wide alert list (**{r['recall']:.0%}**, "
+                f"against {overall_recall:.0%} city-wide).")
+    return None
+
+
 MODEL_NAMES = {
     "lightgbm": "LightGBM",
     "lgbm": "LightGBM",
@@ -291,8 +375,10 @@ PREFERRED = ("lgbm", "lightgbm", "rf", "random_forest", "logreg", "logistic_regr
 
 
 def model_order(models) -> list[str]:
-    """Trained models first: LightGBM (best calibrated on validation, C's val_comparison_v2),
-    then random forest, logistic regression, any other; then baselines, the fuller 'recent' first."""
+    """Trained models first: LightGBM, then random forest, logistic regression, any other; then baselines,
+    the fuller 'recent' first. The three trained models are statistically tied on the 2023 test
+    (test_comparison_v2.csv). LightGBM is the default because it was chosen before the test was opened
+    (best calibrated on validation); on 2023 all three are within about one point of each other."""
     def key(m: str):
         rank = PREFERRED.index(m) if m in PREFERRED else len(PREFERRED)
         return (m.startswith("persistence"), rank, m != "persistence_recent", m)

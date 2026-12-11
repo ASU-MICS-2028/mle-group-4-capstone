@@ -156,3 +156,30 @@ def test_test_set_files_add_rows(tmp_path, monkeypatch):
                                                          "predictions_lgbm_v2_test.parquet"]
     df, src, _ = P.load(P.DEFAULT_PARAMS, tmp_path)
     assert set(df["split"]) == {"val", "test"} and len(src.meta["files"]) == 2
+
+
+def _scored():
+    """Two days, 4 sites, a model and the baseline; budget 1 alert a day."""
+    rows = []
+    for day in ("2023-01-02", "2023-01-03"):
+        for site, dist, y, s_m, s_b in [("a", "North", 1, .9, .1), ("b", "North", 0, .2, .9),
+                                        ("c", "South", 1, .1, .2), ("d", "South", 0, .05, .05)]:
+            rows += [{"site_id": site, "district": dist, "cutoff_ts": f"{day} 06:00", "split": "test",
+                      "y": y, "score": s_m, "model": "m", "seed": 0},
+                     {"site_id": site, "district": dist, "cutoff_ts": f"{day} 06:00", "split": "test",
+                      "y": y, "score": s_b, "model": "persistence_recent", "seed": 0}]
+    return P.add_alerts(P.normalise(pd.DataFrame(rows)), budget=1)
+
+
+def test_performance_counts_hits_and_recall():
+    p = P.performance(_scored(), "m", 1)
+    # each day the model alerts site a (an outage): 10 in 10 hits; 2 of 4 outages caught
+    assert p["split"] == "test" and p["hits_per_10"] == 10 and p["recall"] == 0.5 and p["random_per_10"] == 5
+
+
+def test_district_reliability_and_note():
+    rel = P.district_reliability(_scored(), "m").set_index("district")
+    assert rel.loc["North", "recall"] == 1.0 and rel.loc["North", "recall_baseline"] == 0.0
+    assert rel.loc["South", "recall"] == 0.0
+    note = P.district_note(rel.reset_index(), "North", 0.5)
+    assert note.startswith("Only 2 outages")          # too few outages to judge
