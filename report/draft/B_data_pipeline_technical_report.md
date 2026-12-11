@@ -1,7 +1,7 @@
 # Technical report (draft): Data, preprocessing, EDA and features
 
 **Project:** Outage risk forecasting for Accra using nLine GridWatch data (ICS553 capstone)
-**Author:** Member B (Data lead) · **Status:** DRAFT v0.2, 10 Dec 2026 (data version 2) · **For:** A (report assembly, "Data and Pipeline" section), C, D
+**Author:** Member B (Data lead) · **Status:** DRAFT v0.3, 10 Dec 2026 (data version 2) · **For:** A (report assembly, "Data and Pipeline" section), C, D
 **Scope:** everything B delivered up to the `features_v2` handoff (pipeline steps 1-9 on 2018-2023)
 
 > Every number in this draft comes from a generated file in `evidence/`, `report/tables/eda/` or
@@ -10,6 +10,9 @@
 > **v0.1 → v0.2:** v0.1 described `features_v1` (2018-2020, provisional split). v0.2 describes `features_v2`
 > (2018-2023, final split). The label, cleaning rules and feature list did not change; v1 is kept on Drive for
 > reproducibility only.
+>
+> **v0.2 → v0.3:** added why building features before the split is leakage-free (section 6, control 5) and
+> the rules that keep every model on the same rows for benchmarking (section 7.1).
 
 ---
 
@@ -234,6 +237,12 @@ there was one yesterday".
 3. **Truncation test:** for 200 random real site-days, all data after the cutoff was deleted and the features
    recomputed. **No value changed** (PASS on v2). The check runs on every build.
 4. Six unit tests in `tests/test_leakage.py` cover the edge cases above.
+5. **No statistic is learned across rows before the split.** Features such as means, minima and shares are
+   computed for one site-day from that site's (or district's) own past readings; nothing is fitted on the
+   dataset as a whole (no global mean, mode, scaler or imputer). Each row's values are therefore the same
+   whichever split it lands in, so splitting after the features are built causes no leakage. Cleaning
+   (section 3.2) works the same way: fixed physical limits, nothing estimated from the data. Anything that
+   *is* fitted (scaling, imputation, tuning, thresholds) is the modelling step's job and uses train only.
 
 Feature means differ clearly between outage and normal days for outage history (outage minutes in the past 6 h:
 15 vs 3.0; past 24 h: 59 vs 19), persistence (yesterday's long outage: 17.7 % vs 6.9 % of days) and district
@@ -261,6 +270,41 @@ Evidence: `evidence/step08_features/2026-12-10_features_v2.md`.
   `docs/data_dictionary.md` lists every column, its meaning and null share, plus rules for C and D (fit on train
   only, test once, bootstrap by day). v1 results cannot be compared with v2 results; every model is retrained.
 
+### 7.1 One split for every model (fair benchmarking)
+
+A claim that one model beats another holds only if both were trained, tuned and scored on the **same rows**.
+The split is therefore part of the data, not of the modelling code:
+
+| Guarantee | How |
+|---|---|
+| One fixed split | the `split` column (`train` / `val` / `test`) is written once in `features_v2`; models read it and never re-split |
+| No overlap between splits | whole calendar years, 24 h embargo at each boundary |
+| One row per site-day | 0 duplicate (`site_id`, `cutoff_ts`) keys in 414,865 rows |
+| Same folds inside train | `site_fold` (0-4) is stored, so grouped cross-validation uses identical folds for every model |
+| Same file for every model | the version comes from `params.yaml` (`features_version: 2`); the `.meta.json` hash and commit identify the exact build |
+| Deterministic | rebuilding gives the same rows and the same split |
+
+The split cannot drift, but a model's **scored rows** still can. Risks and the agreed rules:
+
+1. **Missing values.** 181 rows have at least one null feature (train 53, val 58, test 70). A model that cannot
+   take nulls (e.g. logistic regression) must **impute, fitted on train, not drop rows**; otherwise it is scored on
+   fewer rows than a model that handles nulls (e.g. LightGBM). C's pipelines do this (median imputer fitted on
+   train, `src/outage/models/classical.py`).
+2. **Sequence models.** A GRU built from the hourly panel must map its predictions back to the exact
+   `features_v2` (`site_id`, `cutoff_ts`) keys.
+3. **Versions.** Results from `features_v1` (earlier baseline and logistic regression runs) must not be put in
+   the same table as `features_v2` results.
+4. **Test once.** Tuning and threshold choice use `val`; `test` is scored once, for all models together.
+5. **Same comparison method.** All models are compared with the same day-block paired bootstrap, which itself
+   requires identical rows.
+
+**Automatic guard (built by C):** before the results table is built, `check_same_rows` in
+`src/outage/models/compare.py` confirms that every model has exactly one score per site-day, for the same
+(`site_id`, `cutoff_ts`) keys and the same labels as the reference model, and refuses to build the table
+otherwise. Only prediction files of the current features version are loaded, so v1 and v2 results cannot mix.
+One possible addition: the check compares models with each other, so it would not notice rows that *every*
+model missed; comparing the keys with `features_v2` itself would close that gap.
+
 ---
 
 ## 8. Limitations and open issues
@@ -275,8 +319,8 @@ Evidence: `evidence/step08_features/2026-12-10_features_v2.md`.
 | 344 devices change site at some point | device history is not used; site-level label unaffected | inherent to the data |
 | Rows not independent (shared district outages) | naïve CIs too narrow | bootstrap by day (C) |
 | Site definition needs ≥ 2 devices | single-device sites cannot be labelled | inherent to the data |
-| Alert budget: report uses 10/day, `params.yaml` still 20 | evaluation and report could disagree | A to update `params.yaml` |
 | Label confirmation, censoring rule | label could still change | A, C to confirm |
+| Models could be scored on different rows (dropped null rows, GRU key mapping, v1 results mixed in) | unfair model comparison | handled: rules in section 7.1, checked by C's `check_same_rows` |
 
 ---
 
