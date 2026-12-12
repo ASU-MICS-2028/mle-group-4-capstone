@@ -1,6 +1,6 @@
 # Contribution statement: B (Data lead), Isaac Amoah
 
-The signed statement is [`Contribution Statement B - Isaac Amoah.pdf`](Contribution%20Statement%20B%20-%20Isaac%20Amoah.pdf) in this folder; the text is below.
+The statement is [`Contribution Statement B - Isaac Amoah.pdf`](Contribution%20Statement%20B%20-%20Isaac%20Amoah.pdf) in this folder; the text is below.
 
 ## What I built, decided and wrote
 
@@ -34,5 +34,3 @@ split (PR #18), so model comparisons are like for like.
 
 *AI use:* I used Claude Code for code, tests, running the pipeline and drafting, under my direction; I
 reviewed its outputs and made the decisions. Uses are listed in the team's AI-use declaration.
-
-*Signed:* ______________________ · *Date:* __________
