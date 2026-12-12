@@ -1,7 +1,5 @@
 # Contribution statement: B (Data lead), Isaac Amoah
 
-The statement is [`Contribution Statement B - Isaac Amoah.pdf`](Contribution%20Statement%20B%20-%20Isaac%20Amoah.pdf) in this folder; the text is below.
-
 ## What I built, decided and wrote
 
 I was responsible for the data, preprocessing, exploratory analysis and features. I organised access to the
